@@ -1,0 +1,21 @@
+{
+  "name": "Dilan Bake House ERP",
+  "short_name": "DilanERP",
+  "description": "Bakery Distribution & Management ERP — Theppanawa, Kuruwita, Sri Lanka",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F4ED",
+  "theme_color": "#4A2C20",
+  "icons": [
+    {
+      "src": "/assets/branding/dilan-bake-house-icon.webp",
+      "sizes": "256x256",
+      "type": "image/webp"
+    },
+    {
+      "src": "/assets/branding/dilan-bake-house-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

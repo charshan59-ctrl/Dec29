@@ -1,0 +1,299 @@
+import React, { useState } from 'react';
+import { Printer, X, FileText } from 'lucide-react';
+import { useERP } from '../../context/ERPContext';
+import type { PrinterFormat } from '../../types/erp';
+import { formatLKR } from '../../utils/accounting';
+
+export const PrintableDocumentModal: React.FC = () => {
+  const { printDoc, closePrint, state } = useERP();
+  const [format, setFormat] = useState<PrinterFormat>(state.settings.defaultPrinterFormat);
+
+  if (!printDoc) return null;
+
+  const { settings } = state;
+  const shopName = (id: string) => state.shops.find((s) => s.id === id)?.name || id;
+  const shopObj = (id: string) => state.shops.find((s) => s.id === id);
+  const distName = (id?: string) => state.distributors.find((d) => d.id === id)?.name || '—';
+
+  const widthClass =
+    format === 'a4'
+      ? 'max-w-[790px] print-a4 text-sm'
+      : format === '80mm'
+        ? 'max-w-[330px] print-80mm text-xs font-mono'
+        : 'max-w-[240px] print-58mm text-[10px] font-mono';
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm">
+      <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-[#F8F4ED] dark:bg-[#221B18] shadow-2xl">
+        {/* Toolbar */}
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[#4A2C20]/15 bg-white dark:bg-[#2A221E] px-4 py-3">
+          <div className="flex items-center gap-2">
+            <FileText className="h-5 w-5 text-[#4A2C20] dark:text-[#C89545]" />
+            <h3 className="font-bold text-[#4A2C20] dark:text-white">Print Preview</h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(['a4', '80mm', '58mm'] as PrinterFormat[]).map((f) => (
+              <button
+                key={f}
+                onClick={() => setFormat(f)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold uppercase transition ${
+                  format === f
+                    ? 'bg-[#4A2C20] text-white'
+                    : 'bg-[#F8F4ED] text-[#4A2C20] hover:bg-[#EDE5D8] dark:bg-[#3A2F2A] dark:text-[#EDE5D8]'
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+            <button
+              onClick={handlePrint}
+              className="flex items-center gap-1.5 rounded-lg bg-[#C89545] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#B28135]"
+            >
+              <Printer className="h-4 w-4" />
+              Print / Save PDF
+            </button>
+            <button
+              onClick={closePrint}
+              className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable paper preview */}
+        <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center">
+          <div
+            id="printable-document"
+            className={`${widthClass} w-full rounded-lg border border-stone-200 bg-white p-6 text-[#1A1A1A] shadow-md`}
+          >
+            {/* Header */}
+            <div className="border-b-2 border-[#4A2C20] pb-3 text-center">
+              {settings.showLogoOnInvoice && (
+                <img
+                  src={settings.logoUrl}
+                  alt={settings.businessName}
+                  className="mx-auto mb-1.5 h-14 w-14 rounded-full object-cover"
+                />
+              )}
+              <div className="font-extrabold tracking-wide text-[#4A2C20] text-lg uppercase">
+                {settings.businessName}
+              </div>
+              <div className="text-[11px] text-stone-600">{settings.address}</div>
+              <div className="text-[11px] text-stone-600">Tel: {settings.phone}</div>
+            </div>
+
+            {/* Body based on document type */}
+            {printDoc.type === 'invoice' && (
+              <div className="mt-3 space-y-3">
+                <div className="text-center font-bold uppercase tracking-wider border-b border-dashed border-stone-300 pb-1">
+                  Delivery Invoice (Customer Copy)
+                </div>
+                <div className="grid grid-cols-2 gap-1 text-[11px]">
+                  <div><span className="font-semibold">Invoice:</span> {printDoc.data.invoiceNo}</div>
+                  <div className="text-right">{printDoc.data.date} {printDoc.data.time}</div>
+                  <div><span className="font-semibold">Shop:</span> {shopName(printDoc.data.shopId)}</div>
+                  <div className="text-right"><span className="font-semibold">Dist:</span> {distName(printDoc.data.distributorId)}</div>
+                  {shopObj(printDoc.data.shopId)?.address && (
+                    <div className="col-span-2 text-stone-600">{shopObj(printDoc.data.shopId)?.address}</div>
+                  )}
+                </div>
+
+                {/* Items table — NEVER exposes production cost or profit */}
+                <table className="w-full border-collapse text-[11px]">
+                  <thead>
+                    <tr className="border-y border-stone-400 text-left">
+                      <th className="py-1">Item</th>
+                      <th className="py-1 text-right">Qty</th>
+                      <th className="py-1 text-right">Price</th>
+                      <th className="py-1 text-right">Disc</th>
+                      <th className="py-1 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {printDoc.data.lines.map((l, idx) => (
+                      <tr key={idx} className="border-b border-dotted border-stone-300">
+                        <td className="py-1 pr-1">{l.productName}</td>
+                        <td className="py-1 text-right">{l.quantity}</td>
+                        <td className="py-1 text-right">{l.standardUnitPrice}</td>
+                        <td className="py-1 text-right">{l.unitDiscountAmount > 0 ? `-${l.unitDiscountAmount}` : '0'}</td>
+                        <td className="py-1 text-right font-semibold">{formatLKR(l.netLineTotal)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <div className="space-y-1 border-t border-stone-400 pt-2 text-[11px]">
+                  <div className="flex justify-between"><span>Gross Total</span><span>{formatLKR(printDoc.data.grossTotal)}</span></div>
+                  {printDoc.data.totalDiscount > 0 && (
+                    <div className="flex justify-between text-emerald-700"><span>Special Discounts</span><span>-{formatLKR(printDoc.data.totalDiscount)}</span></div>
+                  )}
+                  {printDoc.data.returnDeduction > 0 && (
+                    <div className="flex justify-between text-red-700"><span>Return Deductions</span><span>-{formatLKR(printDoc.data.returnDeduction)}</span></div>
+                  )}
+                  <div className="flex justify-between border-t border-stone-800 pt-1 text-sm font-extrabold">
+                    <span>Net Payable</span><span>{formatLKR(printDoc.data.netPayable)}</span>
+                  </div>
+                  <div className="flex justify-between"><span>Paid ({printDoc.data.paymentMethod.replace('_', ' ')})</span><span>{formatLKR(printDoc.data.amountPaid)}</span></div>
+                  <div className="flex justify-between font-bold"><span>Balance Due</span><span>{formatLKR(printDoc.data.balanceDue)}</span></div>
+                </div>
+              </div>
+            )}
+
+            {printDoc.type === 'return' && (
+              <div className="mt-3 space-y-3">
+                <div className="text-center font-bold uppercase tracking-wider border-b border-dashed border-stone-300 pb-1">
+                  Return Note (Customer Adjustment)
+                </div>
+                <div className="grid grid-cols-2 gap-1 text-[11px]">
+                  <div><span className="font-semibold">Return #:</span> {printDoc.data.returnNo}</div>
+                  <div className="text-right">{printDoc.data.date}</div>
+                  <div><span className="font-semibold">Ref Inv:</span> {printDoc.data.invoiceNo}</div>
+                  <div className="text-right">{shopName(printDoc.data.shopId)}</div>
+                </div>
+                <table className="w-full border-collapse text-[11px]">
+                  <thead>
+                    <tr className="border-y border-stone-400 text-left">
+                      <th className="py-1">Item</th>
+                      <th className="py-1 text-right">Qty</th>
+                      <th className="py-1 text-right">Eff. Price</th>
+                      <th className="py-1 text-right">Credit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {printDoc.data.lines.map((l, idx) => (
+                      <tr key={idx} className="border-b border-dotted border-stone-300">
+                        <td className="py-1">{l.productName}</td>
+                        <td className="py-1 text-right">{l.quantity}</td>
+                        <td className="py-1 text-right">{formatLKR(l.originalEffectiveUnitPrice)}</td>
+                        <td className="py-1 text-right font-semibold">{formatLKR(l.customerAdjustment)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="flex justify-between border-t border-stone-800 pt-1 text-sm font-extrabold">
+                  <span>Total Deduction</span>
+                  <span>{formatLKR(printDoc.data.totalCustomerAdjustment)}</span>
+                </div>
+              </div>
+            )}
+
+            {printDoc.type === 'receipt' && (
+              <div className="mt-3 space-y-2 text-[11px]">
+                <div className="text-center font-bold uppercase tracking-wider border-b border-dashed border-stone-300 pb-1">
+                  Payment Receipt
+                </div>
+                <div className="flex justify-between"><span>Receipt #:</span><span className="font-bold">{printDoc.data.receiptNo}</span></div>
+                <div className="flex justify-between"><span>Date:</span><span>{printDoc.data.date} {printDoc.data.time}</span></div>
+                <div className="flex justify-between"><span>Shop:</span><span>{shopName(printDoc.data.shopId)}</span></div>
+                {printDoc.data.invoiceNo && <div className="flex justify-between"><span>Invoice:</span><span>{printDoc.data.invoiceNo}</span></div>}
+                <div className="flex justify-between"><span>Method:</span><span className="uppercase">{printDoc.data.method.replace('_', ' ')}</span></div>
+                <div className="flex justify-between border-y border-stone-800 py-2 text-base font-extrabold">
+                  <span>Received</span><span>{formatLKR(printDoc.data.amount)}</span>
+                </div>
+              </div>
+            )}
+
+            {printDoc.type === 'loading' && (
+              <div className="mt-3 space-y-3 text-[11px]">
+                <div className="text-center font-bold uppercase tracking-wider border-b border-dashed border-stone-300 pb-1">
+                  Morning Stock Loading Note
+                </div>
+                <div className="flex justify-between"><span>Note #: <b>{printDoc.data.noteNo}</b></span><span>{printDoc.data.date} {printDoc.data.time}</span></div>
+                <div>Distributor: <b>{distName(printDoc.data.distributorId)}</b></div>
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="border-y border-stone-400 text-left">
+                      <th className="py-1">Product</th>
+                      <th className="py-1 text-right">Qty</th>
+                      <th className="py-1 text-right">Sell Val</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {printDoc.data.lines.map((l, i) => (
+                      <tr key={i} className="border-b border-dotted border-stone-300">
+                        <td className="py-1">{l.productName}</td>
+                        <td className="py-1 text-right">{l.quantity}</td>
+                        <td className="py-1 text-right">{formatLKR(l.quantity * l.unitSellingPrice)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="flex justify-between border-t border-stone-800 pt-1 font-bold text-sm">
+                  <span>Total Selling Value</span>
+                  <span>{formatLKR(printDoc.data.totalSellingValue)}</span>
+                </div>
+              </div>
+            )}
+
+            {printDoc.type === 'settlement' && (
+              <div className="mt-3 space-y-1.5 text-[11px]">
+                <div className="text-center font-bold uppercase tracking-wider border-b border-dashed border-stone-300 pb-1">
+                  Daily Distributor Settlement
+                </div>
+                <div className="flex justify-between"><span>Ref #: <b>{printDoc.data.settlementNo}</b></span><span>{printDoc.data.date}</span></div>
+                <div>Distributor: <b>{distName(printDoc.data.distributorId)}</b></div>
+                <div className="border-t border-stone-300 pt-1 space-y-1">
+                  <div className="flex justify-between"><span>Morning Loaded Qty</span><span>{printDoc.data.loadedQty}</span></div>
+                  <div className="flex justify-between"><span>Delivered Qty</span><span>{printDoc.data.deliveredQty}</span></div>
+                  <div className="flex justify-between"><span>Shop Returns Qty</span><span>{printDoc.data.returnedFromShopsQty}</span></div>
+                  <div className="flex justify-between"><span>Returned to Bakery Qty</span><span>{printDoc.data.stockReturnedToBakeryQty}</span></div>
+                  <div className="flex justify-between border-t border-dashed pt-1"><span>Gross Distribution</span><span>{formatLKR(printDoc.data.grossDistributionValue)}</span></div>
+                  <div className="flex justify-between"><span>Discounts</span><span>-{formatLKR(printDoc.data.totalDiscounts)}</span></div>
+                  <div className="flex justify-between"><span>Return Deductions</span><span>-{formatLKR(printDoc.data.returnNoteValue)}</span></div>
+                  <div className="flex justify-between font-bold"><span>Net Sales Revenue</span><span>{formatLKR(printDoc.data.netSalesRevenue)}</span></div>
+                  <div className="flex justify-between"><span>Credit Sales</span><span>{formatLKR(printDoc.data.creditSales)}</span></div>
+                  <div className="flex justify-between"><span>Expected Cash</span><span>{formatLKR(printDoc.data.expectedCash)}</span></div>
+                  <div className="flex justify-between"><span>Actual Cash</span><span>{formatLKR(printDoc.data.actualCash)}</span></div>
+                  <div className="flex justify-between font-bold border-t border-stone-800 pt-1">
+                    <span>Cash Difference</span>
+                    <span>{formatLKR(printDoc.data.cashDifference)}</span>
+                  </div>
+                  <div className="flex justify-between text-red-700 pt-1">
+                    <span>Return Prod. Cost Loss</span>
+                    <span>{formatLKR(printDoc.data.returnProductionCostLoss)}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {printDoc.type === 'pnl' && (
+              <div className="mt-3 space-y-2 text-xs">
+                <div className="text-center font-bold uppercase tracking-wider border-b border-dashed border-stone-300 pb-1">
+                  {printDoc.title}
+                </div>
+                <div className="text-center text-stone-500 text-[11px]">{printDoc.subtitle}</div>
+                <div className="divide-y divide-stone-200 border-y border-stone-400">
+                  {printDoc.rows.map((r, i) => (
+                    <div
+                      key={i}
+                      className={`flex justify-between py-1.5 ${
+                        r.highlight ? 'font-extrabold text-sm bg-stone-50 px-1' : ''
+                      } ${r.danger ? 'text-red-700' : r.success ? 'text-emerald-700' : ''}`}
+                    >
+                      <span>{r.label}</span>
+                      <span>{r.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Signature section */}
+            <div className="mt-6 grid grid-cols-2 gap-6 pt-4 text-center text-[10px] text-stone-600">
+              <div className="border-t border-stone-400 pt-1">Prepared By</div>
+              <div className="border-t border-stone-400 pt-1">Authorized / Received</div>
+            </div>
+            <div className="mt-4 text-center text-[9px] text-stone-500">
+              {settings.invoiceFooter}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

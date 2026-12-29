@@ -1,0 +1,196 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Manrope', 'Inter', 'Noto Sans Sinhala', system-ui, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  .lang-si {
+    font-family: 'Noto Sans Sinhala', 'Manrope', system-ui, sans-serif;
+  }
+
+  body {
+    @apply bg-[#F8F4ED] text-[#242424] dark:bg-[#191412] dark:text-[#F4EEE6];
+  }
+
+  .safe-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .safe-top {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(74, 44, 32, 0.22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(74, 44, 32, 0.42);
+}
+
+/* Print Styles supporting A4, 80mm, and 58mm thermal */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-document,
+  #printable-document * {
+    visibility: visible;
+  }
+  #printable-document {
+    position: absolute;
+    left: 0;
+    top: 0;
+    background: #ffffff !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+  }
+  .print-a4 {
+    width: 210mm !important;
+    padding: 12mm !important;
+  }
+  .print-80mm {
+    width: 80mm !important;
+    padding: 3mm !important;
+    font-size: 11px !important;
+  }
+  .print-58mm {
+    width: 58mm !important;
+    padding: 2mm !important;
+    font-size: 10px !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Dilan Bake House: warm editorial workspace design system. */
+@layer base {
+  :root {
+    --surface: #fffdf9;
+    --canvas: #f6f3ee;
+    --line: #e9e2d8;
+    --accent: #a66c28;
+    --ink: #34261d;
+    --muted: #766b61;
+  }
+  .dark {
+    --surface: #241e1b;
+    --canvas: #191614;
+    --line: #382f29;
+    --accent: #dfb66e;
+    --ink: #f7f1e9;
+    --muted: #b6a99a;
+  }
+  body { background: var(--canvas); }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid #c89545; outline-offset: 3px; }
+  button:disabled { cursor: not-allowed; }
+  button:not(:disabled), a { touch-action: manipulation; }
+  button, input, select, textarea { font: inherit; }
+  input[type="number"] { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  .erp-shell { background: var(--canvas); }
+  .erp-sidebar {
+    width: 258px;
+    color: #fff7eb;
+    background: linear-gradient(160deg, #40271d 0%, #2a1c17 70%, #231812 100%);
+    transition: width 240ms cubic-bezier(.2,.8,.2,1);
+  }
+  .erp-sidebar.is-collapsed { width: 76px; }
+  .erp-sidebar[role="dialog"] { width: 300px; }
+  .sidebar-toggle {
+    @apply flex items-center gap-2 rounded-xl text-[11px] font-semibold px-2.5 py-2 text-[#dcbc8c] hover:bg-white/10;
+    transition: color 180ms, background 180ms;
+  }
+  .nav-group + .nav-group { margin-top: 17px; }
+  .nav-group-label {
+    @apply mb-1.5 px-2.5 text-[10px] uppercase font-bold tracking-wider;
+    color: #bfa68d;
+  }
+  .erp-nav-link {
+    @apply relative flex items-center gap-3 rounded-xl min-h-[39px] px-3 py-2 text-[13px] font-semibold;
+    color: #e2d6c8;
+    transition: background 180ms, color 180ms, transform 180ms;
+  }
+  .erp-nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .erp-nav-link.is-active {
+    color: #302015; background: #e9b96c;
+    box-shadow: 0 5px 16px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .erp-nav-link.is-compact { @apply justify-center px-2; }
+  .nav-chevron { opacity: 0; transition: opacity 180ms; }
+  .erp-nav-link:hover .nav-chevron, .erp-nav-link.is-active .nav-chevron { opacity: 1; }
+  .sidebar-footer { @apply flex items-center border-t border-white/10 py-4; }
+  .demo-shield { @apply grid shrink-0 place-items-center h-9 w-9 rounded-xl bg-white/10 text-[#e9b96c]; }
+  .erp-topbar { background: color-mix(in srgb, var(--surface) 92%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }
+  .shell-control {
+    @apply inline-flex items-center justify-center rounded-xl min-h-10 px-2.5 py-2;
+    background: var(--surface);
+    border: 1px solid var(--line); color: var(--ink);
+    transition: background 150ms, border-color 150ms, color 150ms;
+  }
+  .shell-control:hover { border-color: #c89545; color: var(--accent); }
+  .demo-pill {
+    @apply items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-bold tracking-wide;
+    color: var(--accent); background: rgba(200,149,69,.11);
+  }
+  .demo-dot { @apply h-2 w-2 rounded-full; background: #16845b; box-shadow: 0 0 0 3px rgba(22,132,91,.13); }
+  .erp-bottom-nav { background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 26px #3828170a; padding-top: 6px; }
+  .erp-mobile-link { @apply flex flex-1 min-w-0 flex-col items-center gap-0.5 py-1 text-[10px] font-bold; color: var(--muted); }
+  .erp-mobile-link > span:first-child { @apply rounded-2xl px-3.5 py-1.5; transition: background 200ms, color 200ms; }
+  .erp-mobile-link.is-active { color: var(--accent); }
+  .erp-mobile-link.is-active > span:first-child { background: rgba(200,149,69,.17); }
+  .skip-link { position: absolute; top: -100px; left: 10px; z-index: 110; background: var(--surface); color: var(--ink); border-radius: 12px; padding: 10px 14px; }
+  .skip-link:focus { top: 10px; }
+}
+
+@media screen {
+  .erp-page { animation: workspace-in 300ms cubic-bezier(.2,.8,.2,1); }
+  @keyframes workspace-in { from { opacity: .15; } to { opacity: 1; } }
+  .erp-main .shadow-card { border-color: var(--line); box-shadow: 0 3px 10px #3d2d1a05, 0 1px 2px #3d2d1a03; border-radius: 20px; }
+  .erp-main .shadow-card.hover\:shadow-elevated { transition: box-shadow 220ms, border-color 220ms; }
+  .erp-main .shadow-card.hover\:shadow-elevated:hover { box-shadow: 0 8px 26px #64421512; border-color: #c8954566; }
+  .erp-main button:not(:disabled), .erp-main a { transition: background-color 160ms, border-color 160ms, color 160ms, box-shadow 160ms, transform 160ms; }
+  .erp-main button:not(:disabled):active { transform: scale(.98); }
+  .erp-main input:not([type="checkbox"]):not([type="radio"]), .erp-main textarea, .erp-main select { border-radius: 12px; }
+  .erp-main input:focus, .erp-main textarea:focus, .erp-main select:focus { border-color: #c89545; box-shadow: 0 0 0 3px #c895451a; }
+  .erp-main table { font-variant-numeric: tabular-nums; }
+  .erp-main table th { color: var(--muted); }
+  .erp-main table tr { transition: background-color 140ms; }
+  .erp-main .overflow-x-auto { scrollbar-width: thin; }
+  .erp-main .product-media { overflow: hidden; }
+  .erp-main .product-media img { transition: transform 450ms cubic-bezier(.2,.75,.25,1); }
+  .erp-main .product-card:hover .product-media img { transform: scale(1.045); }
+  .erp-main .product-card { animation: card-in 340ms cubic-bezier(.2,.8,.2,1); }
+  @keyframes card-in { from { opacity: .5; translate: 0 9px; } to { opacity: 1; translate: 0 0; } }
+  .erp-main .recharts-default-tooltip { border-radius: 12px !important; border: 1px solid var(--line) !important; background: var(--surface) !important; box-shadow: 0 10px 25px #39251312; color: var(--ink); }
+  .erp-main .recharts-cartesian-axis-tick-value { fill: var(--muted); }
+  .dark .erp-main .recharts-cartesian-grid line { stroke: var(--line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (max-width: 420px) {
+  .erp-main .dashboard-kpi { min-height: 104px; }
+  .erp-main .dashboard-kpi .kpi-value { font-size: 15px; letter-spacing: -.035em; word-break: normal; overflow-wrap: anywhere; }
+  .erp-main .dashboard-kpi .kpi-icon { padding: 6px; }
+  .erp-main .dashboard-kpi .kpi-icon svg { width: 15px; height: 15px; }
+}
