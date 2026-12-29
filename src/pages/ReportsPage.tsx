@@ -197,7 +197,7 @@ export const ReportsPage: React.FC = () => {
 
         {active === 'Purchase Report' && (
           <div className="space-y-4">
-            <form onSubmit={handleAddPurchase} className="grid grid-cols-1 sm:grid-cols-5 gap-2 rounded-xl bg-[#F8F4ED] p-3 text-xs dark:bg-white/5">
+            <form onSubmit={handleAddPurchase} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2 rounded-xl bg-[#F8F4ED] p-3 text-xs dark:bg-white/5">
               <input required placeholder="Supplier" value={purSupplier} onChange={(e) => setPurSupplier(e.target.value)} className="rounded-lg border px-2.5 py-1.5 dark:bg-black/20 dark:border-white/10" />
               <select value={purCat} onChange={(e) => setPurCat(e.target.value)} className="rounded-lg border px-2 py-1.5 dark:bg-[#2E2521] dark:border-white/10">
                 <option>Raw Materials</option><option>Utilities & Fuel</option><option>Packaging</option><option>Transport Fuel</option><option>Other</option>
@@ -206,7 +206,7 @@ export const ReportsPage: React.FC = () => {
               <input required type="number" min={1} placeholder="Amount LKR" value={purAmt || ''} onChange={(e) => setPurAmt(Number(e.target.value))} className="rounded-lg border px-2.5 py-1.5 font-bold dark:bg-black/20 dark:border-white/10" />
               <button type="submit" className="flex items-center justify-center gap-1 rounded-lg bg-[#4A2C20] px-3 py-1.5 font-bold text-white"><Plus className="h-3.5 w-3.5" /> Add</button>
             </form>
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead><tr className="border-b text-stone-500"><th className="py-2">Ref</th><th className="py-2">Date</th><th className="py-2">Supplier</th><th className="py-2">Category</th><th className="py-2">Description</th><th className="py-2 text-right">Amount</th></tr></thead>
                 <tbody className="divide-y divide-stone-100 dark:divide-white/5">
@@ -220,7 +220,7 @@ export const ReportsPage: React.FC = () => {
         )}
 
         {(active === 'Return Cost Report' || active === 'Return Note Report') && (
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead><tr className="border-b text-stone-500"><th className="py-2">Return #</th><th className="py-2">Invoice</th><th className="py-2">Date</th><th className="py-2 text-right">Customer Ded.</th><th className="py-2 text-right">Prod Cost Value</th><th className="py-2 text-right">Write-Off Loss</th></tr></thead>
               <tbody className="divide-y divide-stone-100 dark:divide-white/5">
@@ -233,7 +233,7 @@ export const ReportsPage: React.FC = () => {
         )}
 
         {active === 'Outstanding Payments' && (
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead><tr className="border-b text-stone-500"><th className="py-2">Shop</th><th className="py-2">Distributor</th><th className="py-2">Phone</th><th className="py-2 text-right">Credit Limit</th><th className="py-2 text-right">Outstanding</th></tr></thead>
               <tbody className="divide-y divide-stone-100 dark:divide-white/5">
@@ -250,7 +250,7 @@ export const ReportsPage: React.FC = () => {
           active !== 'Return Cost Report' &&
           active !== 'Return Note Report' &&
           active !== 'Outstanding Payments' && (
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b text-stone-500">

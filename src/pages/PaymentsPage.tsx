@@ -84,7 +84,7 @@ export const PaymentsPage: React.FC = () => {
 
       <div className="lg:col-span-2 rounded-2xl border border-[#4A2C20]/10 bg-white p-5 shadow-card dark:bg-[#241D1A] dark:border-white/10">
         <h3 className="mb-3 text-base font-extrabold text-[#4A2C20] dark:text-white">Payment History</h3>
-        <div className="overflow-x-auto">
+        <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-stone-200 text-stone-500 dark:border-white/10">

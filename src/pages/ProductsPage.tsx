@@ -1,3 +1,4 @@
+import { ResponsiveDialog } from '../components/ui/ResponsiveDialog';
 import React, { useMemo, useState } from 'react';
 import { Plus, Search, Edit2, Power, AlertTriangle } from 'lucide-react';
 import { useERP } from '../context/ERPContext';
@@ -175,7 +176,7 @@ export const ProductsPage: React.FC = () => {
 
       {/* Add/Edit Modal */}
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        <ResponsiveDialog label="Product editor" onClose={() => setEditing(null)}>
           <form
             onSubmit={handleSave}
             className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl dark:bg-[#241D1A] space-y-4 max-h-[90vh] overflow-y-auto"
@@ -317,7 +318,7 @@ export const ProductsPage: React.FC = () => {
               </button>
             </div>
           </form>
-        </div>
+        </ResponsiveDialog>
       )}
     </div>
   );

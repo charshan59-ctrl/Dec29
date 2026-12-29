@@ -318,7 +318,7 @@ export const DashboardPage: React.FC = () => {
             <h3 className="text-base font-extrabold text-[#4A2C20] dark:text-white">Recent Delivery Invoices</h3>
             <Link to="/billing" className="text-xs font-bold text-[#C89545] hover:underline">New invoice</Link>
           </div>
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-stone-200 text-stone-500 dark:border-white/10">

@@ -1,3 +1,4 @@
+import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import React, { useState } from 'react';
 import { Printer, X, FileText } from 'lucide-react';
 import { useERP } from '../../context/ERPContext';
@@ -6,6 +7,7 @@ import { formatLKR } from '../../utils/accounting';
 
 export const PrintableDocumentModal: React.FC = () => {
   const { printDoc, closePrint, state } = useERP();
+  const [includeProductionCost, setIncludeProductionCost] = useState(true);
   const [format, setFormat] = useState<PrinterFormat>(state.settings.defaultPrinterFormat);
 
   if (!printDoc) return null;
@@ -27,8 +29,8 @@ export const PrintableDocumentModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm">
-      <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-[#F8F4ED] dark:bg-[#221B18] shadow-2xl">
+    <ResponsiveDialog label="Print preview" onClose={closePrint} className="print-dialog">
+      <div className="print-panel flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-[#F8F4ED] dark:bg-[#221B18] shadow-2xl">
         {/* Toolbar */}
         <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[#4A2C20]/15 bg-white dark:bg-[#2A221E] px-4 py-3">
           <div className="flex items-center gap-2">
@@ -57,6 +59,7 @@ export const PrintableDocumentModal: React.FC = () => {
               Print / Save PDF
             </button>
             <button
+              aria-label="Close print preview"
               onClick={closePrint}
               className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
             >
@@ -65,11 +68,15 @@ export const PrintableDocumentModal: React.FC = () => {
           </div>
         </div>
 
+        {printDoc.type === 'return' && <label className="no-print flex items-center gap-2 px-4 py-3 text-xs font-semibold">
+          <input type="checkbox" checked={includeProductionCost} onChange={e => setIncludeProductionCost(e.target.checked)} />
+          Include production cost (internal copy)
+        </label>}
         {/* Scrollable paper preview */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center">
+        <div tabIndex={0} role="region" aria-label="Scrollable document preview" className="paper-scroll flex-1 overflow-auto p-4 md:p-8">
           <div
             id="printable-document"
-            className={`${widthClass} w-full rounded-lg border border-stone-200 bg-white p-6 text-[#1A1A1A] shadow-md`}
+            className={`${widthClass} mx-auto w-full rounded-lg border border-stone-200 bg-white p-6 text-[#1A1A1A] shadow-md`}
           >
             {/* Header */}
             <div className="border-b-2 border-[#4A2C20] pb-3 text-center">
@@ -145,40 +152,39 @@ export const PrintableDocumentModal: React.FC = () => {
             )}
 
             {printDoc.type === 'return' && (
-              <div className="mt-3 space-y-3">
-                <div className="text-center font-bold uppercase tracking-wider border-b border-dashed border-stone-300 pb-1">
-                  Return Note (Customer Adjustment)
+              <div className="mt-3 space-y-3 return-print">
+                <div className="text-center font-bold uppercase border-b border-dashed border-stone-300 pb-2">
+                  Return Note
+                  <div className="mt-1 text-[10px] font-normal normal-case">{includeProductionCost ? 'Internal copy · production cost included' : 'Customer copy'}</div>
                 </div>
-                <div className="grid grid-cols-2 gap-1 text-[11px]">
-                  <div><span className="font-semibold">Return #:</span> {printDoc.data.returnNo}</div>
-                  <div className="text-right">{printDoc.data.date}</div>
-                  <div><span className="font-semibold">Ref Inv:</span> {printDoc.data.invoiceNo}</div>
-                  <div className="text-right">{shopName(printDoc.data.shopId)}</div>
+                <div className="space-y-1 text-[11px]">
+                  <div className="flex justify-between gap-2"><b>{printDoc.data.returnNo}</b><span>{printDoc.data.date}</span></div>
+                  <div>Invoice: {printDoc.data.invoiceNo}</div>
+                  <div>Shop: {shopName(printDoc.data.shopId)}</div>
                 </div>
-                <table className="w-full border-collapse text-[11px]">
-                  <thead>
-                    <tr className="border-y border-stone-400 text-left">
-                      <th className="py-1">Item</th>
-                      <th className="py-1 text-right">Qty</th>
-                      <th className="py-1 text-right">Eff. Price</th>
-                      <th className="py-1 text-right">Credit</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {printDoc.data.lines.map((l, idx) => (
-                      <tr key={idx} className="border-b border-dotted border-stone-300">
-                        <td className="py-1">{l.productName}</td>
-                        <td className="py-1 text-right">{l.quantity}</td>
-                        <td className="py-1 text-right">{formatLKR(l.originalEffectiveUnitPrice)}</td>
-                        <td className="py-1 text-right font-semibold">{formatLKR(l.customerAdjustment)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <div className="flex justify-between border-t border-stone-800 pt-1 text-sm font-extrabold">
-                  <span>Total Deduction</span>
-                  <span>{formatLKR(printDoc.data.totalCustomerAdjustment)}</span>
+                <div className="divide-y divide-dashed divide-stone-300">
+                  {printDoc.data.lines.map((l, idx) => (
+                    <div key={idx} className="py-2 space-y-1 text-[11px]">
+                      <div className="font-bold">{l.productName} × {l.quantity}</div>
+                      {includeProductionCost && <>
+                        <div className="flex justify-between gap-2"><span>Production cost / unit</span><span>{formatLKR(l.originalUnitProductionCost)}</span></div>
+                        <div className="flex justify-between gap-2 font-semibold"><span>Returned cost ({l.quantity} × {formatLKR(l.originalUnitProductionCost)})</span><span>{formatLKR(l.productionCostValue)}</span></div>
+                        <div className="flex justify-between gap-2"><span>Return loss</span><b>{formatLKR(l.writeOffLoss)}</b></div>
+                        <div className="text-[10px] text-stone-500">{l.classification.split('_').join(' ')}</div>
+                      </>}
+                      <div className="flex justify-between gap-2"><span>Bill deduction ({l.quantity} × {formatLKR(l.originalEffectiveUnitPrice)})</span><b>{formatLKR(l.customerAdjustment)}</b></div>
+                    </div>
+                  ))}
                 </div>
+                <div className="border-t border-stone-800 pt-2 space-y-2 text-xs">
+                  {includeProductionCost && <>
+                    <div className="flex justify-between gap-2"><span>Total returned production cost</span><b>{formatLKR(printDoc.data.totalProductionCostReturned)}</b></div>
+                    <div className="flex justify-between gap-2 font-extrabold"><span>Total return loss</span><span>{formatLKR(printDoc.data.totalWriteOffLoss)}</span></div>
+                    <p className="text-[10px] text-stone-500">Return loss = original production cost × written-off quantity.</p>
+                  </>}
+                  <div className="flex justify-between gap-2 font-bold"><span>Total bill deduction</span><span>{formatLKR(printDoc.data.totalCustomerAdjustment)}</span></div>
+                </div>
+                {printDoc.data.notes && <p className="text-[11px]">Notes: {printDoc.data.notes}</p>}
               </div>
             )}
 
@@ -294,6 +300,6 @@ export const PrintableDocumentModal: React.FC = () => {
           </div>
         </div>
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 };

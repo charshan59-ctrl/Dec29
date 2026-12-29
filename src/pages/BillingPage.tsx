@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Receipt, Search, Plus, Minus, Printer, Trash2, AlertTriangle } from 'lucide-react';
 import { useERP } from '../context/ERPContext';
 import type { PaymentMethod } from '../types/erp';
@@ -15,6 +15,7 @@ export const BillingPage: React.FC = () => {
   );
   const [date, setDate] = useState(getTodayColombo());
   const [search, setSearch] = useState('');
+  const checkoutRef = useRef<HTMLDivElement>(null);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [amountPaid, setAmountPaid] = useState<number>(0);
@@ -80,10 +81,10 @@ export const BillingPage: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+    <div className="billing-layout grid grid-cols-1 gap-5 xl:grid-cols-3">
       {/* Left: Fast mobile-friendly product grid */}
       <div className="xl:col-span-2 space-y-4">
-        <div className="flex flex-wrap gap-2 rounded-2xl border border-[#4A2C20]/10 bg-white p-3.5 shadow-card dark:bg-[#241D1A] dark:border-white/10">
+        <div className="billing-filters flex flex-wrap gap-2 rounded-2xl border border-[#4A2C20]/10 bg-white p-3.5 shadow-card dark:bg-[#241D1A] dark:border-white/10">
           <select
             value={distributorId}
             onChange={(e) => {
@@ -127,7 +128,7 @@ export const BillingPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+        <div id="billing-products" className="billing-products grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {filteredProducts.map((p) => {
             const avail = vanStock[p.id] || 0;
             const qty = cart[p.id] || 0;
@@ -151,15 +152,16 @@ export const BillingPage: React.FC = () => {
                   )}
                 </div>
                 <div className="p-2.5 space-y-1.5">
-                  <div className="truncate text-xs font-extrabold">{p.name}</div>
-                  <div className="flex items-baseline gap-1.5">
+                  <div className="text-xs font-extrabold break-words">{p.name}</div>
+                  <div className="flex flex-wrap items-baseline gap-1.5">
                     <span className="text-sm font-extrabold text-[#16845B]">{formatLKR(price.effectivePrice)}</span>
                     {price.unitDiscountAmount > 0 && (
                       <span className="text-[10px] text-stone-400 line-through">{formatLKR(price.standardPrice)}</span>
                     )}
                   </div>
-                  <div className="flex items-center justify-between gap-1 pt-0.5">
+                  <div className="quantity-stepper">
                     <button
+                      aria-label={`Decrease ${p.name} quantity`}
                       onClick={() => updateCart(p.id, qty - 1)}
                       disabled={qty === 0}
                       className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8F4ED] text-[#4A2C20] disabled:opacity-30 dark:bg-white/10 dark:text-white"
@@ -167,6 +169,8 @@ export const BillingPage: React.FC = () => {
                       <Minus className="h-3.5 w-3.5" />
                     </button>
                     <input
+                      aria-label={`${p.name} quantity`}
+                      inputMode="numeric"
                       type="number"
                       min={0}
                       max={avail}
@@ -176,6 +180,7 @@ export const BillingPage: React.FC = () => {
                       className="w-12 rounded-lg border border-stone-200 py-1 text-center text-xs font-extrabold dark:bg-white/5 dark:border-white/10"
                     />
                     <button
+                      aria-label={`Increase ${p.name} quantity`}
                       onClick={() => updateCart(p.id, qty + 1)}
                       disabled={avail === 0}
                       className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#4A2C20] text-white disabled:opacity-30"
@@ -190,9 +195,18 @@ export const BillingPage: React.FC = () => {
         </div>
       </div>
 
+      {cartSummary.rows.length > 0 && (
+        <button type="button" className="mobile-cart-bar no-print xl:hidden" onClick={() => {
+          checkoutRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+          checkoutRef.current?.focus({ preventScroll: true });
+        }}>
+          <span>View invoice · {cartSummary.rows.length} {cartSummary.rows.length === 1 ? 'item' : 'items'}</span>
+          <strong>{formatLKR(cartSummary.net)}</strong>
+        </button>
+      )}
       {/* Right: Cart & Checkout */}
       <div className="space-y-4">
-        <div className="rounded-2xl border border-[#4A2C20]/10 bg-white p-5 shadow-card dark:bg-[#241D1A] dark:border-white/10 space-y-4 sticky top-20">
+        <div ref={checkoutRef} id="billing-checkout" tabIndex={-1} className="rounded-2xl border border-[#4A2C20]/10 bg-white p-5 shadow-card dark:bg-[#241D1A] dark:border-white/10 space-y-4 xl:sticky xl:top-20">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 font-extrabold text-[#4A2C20] dark:text-white">
               <Receipt className="h-5 w-5 text-[#C89545]" />
@@ -285,6 +299,7 @@ export const BillingPage: React.FC = () => {
                   <span className="font-bold">{inv.invoiceNo}</span>
                   <span>{formatLKR(inv.netPayable)}</span>
                   <button
+                    aria-label={`Preview invoice ${inv.invoiceNo}`}
                     onClick={() => openPrint({ type: 'invoice', data: inv })}
                     className="text-[#4A2C20] dark:text-[#DFB66E] hover:opacity-75"
                   >

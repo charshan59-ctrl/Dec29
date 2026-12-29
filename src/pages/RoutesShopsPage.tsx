@@ -1,3 +1,4 @@
+import { ResponsiveDialog } from '../components/ui/ResponsiveDialog';
 import React, { useState } from 'react';
 import { MapPin, Store, Plus, Phone } from 'lucide-react';
 import { useERP } from '../context/ERPContext';
@@ -125,7 +126,7 @@ export const RoutesShopsPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-stone-200 text-stone-500 dark:border-white/10">
@@ -165,14 +166,14 @@ export const RoutesShopsPage: React.FC = () => {
       </div>
 
       {showShopModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        <ResponsiveDialog label="Add retail shop" onClose={() => setShowShopModal(false)}>
           <form onSubmit={handleAddShop} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-[#241D1A] space-y-3">
             <h3 className="text-lg font-extrabold text-[#4A2C20] dark:text-white">Add Retail Shop</h3>
             <input required placeholder="Shop Name" value={newShop.name} onChange={(e) => setNewShop({ ...newShop, name: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-sm dark:bg-white/5 dark:border-white/10" />
             <input placeholder="Owner Name" value={newShop.ownerName} onChange={(e) => setNewShop({ ...newShop, ownerName: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-sm dark:bg-white/5 dark:border-white/10" />
             <input placeholder="Contact Number" value={newShop.phone} onChange={(e) => setNewShop({ ...newShop, phone: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-sm dark:bg-white/5 dark:border-white/10" />
             <input placeholder="Address" value={newShop.address} onChange={(e) => setNewShop({ ...newShop, address: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-sm dark:bg-white/5 dark:border-white/10" />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select value={newShop.routeId} onChange={(e) => setNewShop({ ...newShop, routeId: e.target.value })} className="rounded-xl border px-2 py-2 text-xs dark:bg-[#2E2521] dark:border-white/10">
                 {state.routes.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
@@ -185,7 +186,7 @@ export const RoutesShopsPage: React.FC = () => {
               <button type="submit" className="rounded-xl bg-[#4A2C20] px-4 py-2 text-sm font-bold text-white">Save Shop</button>
             </div>
           </form>
-        </div>
+        </ResponsiveDialog>
       )}
     </div>
   );

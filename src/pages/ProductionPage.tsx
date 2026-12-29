@@ -106,7 +106,7 @@ export const ProductionPage: React.FC = () => {
           <h3 className="mb-3 text-base font-extrabold text-[#4A2C20] dark:text-white">
             Recent Production Batches
           </h3>
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-stone-200 text-stone-500 dark:border-white/10">

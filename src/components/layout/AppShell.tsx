@@ -183,8 +183,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </div>
           </header>
 
-          <main id="erp-main" tabIndex={-1} className="erp-main flex-1 p-3 sm:p-5 lg:p-7 pb-28 lg:pb-8 max-w-[1680px] w-full mx-auto">
-            <div className="erp-page" key={location.pathname}>{children}</div>
+          <main id="erp-main" tabIndex={-1} className="erp-main min-w-0 flex-1 p-3 sm:p-5 lg:p-7 pb-28 lg:pb-8 max-w-[1680px] w-full mx-auto">
+            <div className="erp-page" data-route={location.pathname} key={location.pathname}>{children}</div>
           </main>
 
           <nav aria-label="Quick navigation" className="erp-bottom-nav no-print fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around lg:hidden safe-bottom">

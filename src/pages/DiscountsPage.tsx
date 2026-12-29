@@ -152,7 +152,7 @@ export const DiscountsPage: React.FC = () => {
             return (
               <div key={rule.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 p-3.5 text-xs dark:border-white/10">
                 <div className="space-y-0.5">
-                  <div className="flex items-center gap-2 font-extrabold text-sm">
+                  <div className="flex flex-wrap items-center gap-2 font-extrabold text-sm">
                     <span>{p?.name || rule.productId}</span>
                     <span className="rounded-md bg-[#C89545]/20 px-2 py-0.5 text-[10px] text-[#8C621F] dark:text-[#DFB66E]">
                       {rule.type === 'fixed' ? `-${formatLKR(rule.value)}` : `-${rule.value}%`}

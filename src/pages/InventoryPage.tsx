@@ -27,7 +27,7 @@ export const InventoryPage: React.FC = () => {
           <Boxes className="h-5 w-5 text-[#C89545]" />
           Multi-Location Stock Overview
         </div>
-        <div className="overflow-x-auto">
+        <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-stone-200 text-stone-500 dark:border-white/10">
@@ -136,7 +136,7 @@ export const InventoryPage: React.FC = () => {
       {/* Movement Log */}
       <div className="rounded-2xl border border-[#4A2C20]/10 bg-white p-5 shadow-card dark:bg-[#241D1A] dark:border-white/10">
         <h4 className="mb-3 text-sm font-extrabold text-[#4A2C20] dark:text-white">Stock Movement History</h4>
-        <div className="overflow-x-auto max-h-64">
+        <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto max-h-64">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-stone-200 text-stone-500 dark:border-white/10">

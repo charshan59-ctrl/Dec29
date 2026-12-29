@@ -61,7 +61,7 @@ export const LoadingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="overflow-x-auto max-h-[460px]">
+          <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto max-h-[460px]">
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-white dark:bg-[#241D1A]">
                 <tr className="border-b border-stone-200 text-stone-500 dark:border-white/10">
