@@ -1,54 +1,64 @@
-import { createInitialSeedState } from '../data/seedData';
-import type { ERPState } from '../types/erp';
+import { createEmptyState } from '../data/initialState';
+import type { BusinessSettings, ERPState } from '../types/erp';
 
-const STORAGE_KEY = 'dilan_bake_house_erp_v1';
+// v2 starts empty. v1 held the old sample dataset and is no longer read.
+const STORAGE_KEY = 'dilan_bake_house_erp_v2';
+
+const LIST_KEYS = [
+  'products', 'discountRules', 'distributors', 'routes', 'shops', 'productions', 'stockLoadings',
+  'deliveries', 'returns', 'payments', 'purchases', 'settlements', 'stockMovements',
+] as const;
+
+/** Returns a usable state, or null when the text is not one of our backups. */
+export function parseERPState(raw: string): ERPState | null {
+  try {
+    const parsed = JSON.parse(raw) as ERPState;
+    if (!parsed?.settings || !parsed.inventoryBuckets?.distributorStock) return null;
+    if (LIST_KEYS.some((k) => !Array.isArray(parsed[k]))) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 export function loadERPState(): ERPState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      const seed = createInitialSeedState();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-      return seed;
-    }
-    const parsed = JSON.parse(raw) as ERPState;
-    if (!parsed || !parsed.products || !parsed.settings) {
-      throw new Error('Invalid state');
-    }
-    return parsed;
+    return (raw && parseERPState(raw)) || createEmptyState();
   } catch {
-    const seed = createInitialSeedState();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-    return seed;
+    return createEmptyState();
   }
 }
 
-export function saveERPState(state: ERPState): void {
+/** False when the browser could not store the data (usually: storage is full). */
+export function saveERPState(state: ERPState): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch (err) {
     console.error('Failed to persist ERP state to LocalStorage:', err);
+    return false;
   }
 }
 
-export function resetERPState(): ERPState {
-  const seed = createInitialSeedState();
-  saveERPState(seed);
-  return seed;
+export function clearedState(settings: BusinessSettings): ERPState {
+  return createEmptyState(settings);
 }
 
-export function getTodayColombo(): string {
-  // Demo anchored cleanly to 2026-12-29 matching the generated 30-day seed window
-  return '2026-12-29';
+/** Calendar date in Sri Lanka, YYYY-MM-DD. */
+export function getTodayColombo(offsetDays = 0): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(Date.now() + offsetDays * 86400000));
 }
 
 export function getNowTime(): string {
-  const d = new Date();
-  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Colombo' });
 }
 
+let idCounter = 0;
 export function makeId(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  idCounter += 1;
+  return `${prefix}-${Date.now()}-${idCounter}-${Math.floor(Math.random() * 1000)}`;
 }
 
 export function downloadCSV(filename: string, headers: string[], rows: (string | number)[][]): void {

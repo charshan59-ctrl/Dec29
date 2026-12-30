@@ -3,7 +3,7 @@ export type ThemeMode = 'light' | 'dark';
 export type UserRole = 'admin' | 'distributor' | 'staff';
 export type PrinterFormat = 'a4' | '80mm' | '58mm';
 
-export type ProductCategory = 'Bread' | 'Buns' | 'Cakes' | 'Rolls & Pastries' | 'Sweet Items';
+export type ProductCategory = string;
 
 export type ReturnClassification =
   | 'unsold_reusable'
@@ -245,8 +245,7 @@ export interface StockMovement {
   productName: string;
   bucket:
     | 'bakery'
-    | 'distributor_1'
-    | 'distributor_2'
+    | `van:${string}` // van:<distributorId>
     | 'reusable_return'
     | 'pending_inspection'
     | 'damaged_expired';

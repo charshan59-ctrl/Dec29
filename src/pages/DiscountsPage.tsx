@@ -3,6 +3,7 @@ import { Tag, Plus, Trash2, Power, AlertTriangle } from 'lucide-react';
 import { useERP } from '../context/ERPContext';
 import type { DiscountType } from '../types/erp';
 import { formatLKR, roundCurrency } from '../utils/accounting';
+import { getTodayColombo } from '../services/erpService';
 
 export const DiscountsPage: React.FC = () => {
   const { state, upsertDiscount, toggleDiscountActive, deleteDiscount } = useERP();
@@ -10,8 +11,8 @@ export const DiscountsPage: React.FC = () => {
   const [shopId, setShopId] = useState('');
   const [type, setType] = useState<DiscountType>('fixed');
   const [value, setValue] = useState(10);
-  const [startDate, setStartDate] = useState('2026-12-01');
-  const [endDate, setEndDate] = useState('2027-01-31');
+  const [startDate, setStartDate] = useState(getTodayColombo());
+  const [endDate, setEndDate] = useState(getTodayColombo(30));
   const [note, setNote] = useState('');
 
   const prod = state.products.find((p) => p.id === productId);

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import type {
   BusinessSettings,
   DailySettlement,
@@ -25,7 +25,8 @@ import {
   getTodayColombo,
   loadERPState,
   makeId,
-  resetERPState,
+  clearedState,
+  parseERPState,
   saveERPState,
 } from '../services/erpService';
 import {
@@ -59,7 +60,12 @@ interface ERPContextValue {
   closePrint: () => void;
   // Actions
   updateSettings: (patch: Partial<BusinessSettings>) => void;
-  resetDemo: () => void;
+  clearAllData: () => void;
+  restoreBackup: (raw: string) => { ok: boolean; error?: string };
+  removeProduct: (id: string) => { ok: boolean; error?: string };
+  removeDistributor: (id: string) => { ok: boolean; error?: string };
+  removeRoute: (id: string) => { ok: boolean; error?: string };
+  removeShop: (id: string) => { ok: boolean; error?: string };
   upsertProduct: (product: Omit<Product, 'id'> & { id?: string }) => void;
   toggleProductActive: (id: string) => void;
   recordProduction: (payload: { date: string; productId: string; quantity: number; batchNo: string; notes?: string }) => { ok: boolean; error?: string };
@@ -125,10 +131,6 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [printDoc, setPrintDoc] = useState<PrintDocPayload | null>(null);
 
   useEffect(() => {
-    saveERPState(state);
-  }, [state]);
-
-  useEffect(() => {
     const root = document.documentElement;
     if (state.settings.theme === 'dark') {
       root.classList.add('dark');
@@ -150,6 +152,15 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3600);
   }, []);
 
+  const saveFailed = useRef(false);
+  useEffect(() => {
+    const ok = saveERPState(state);
+    if (!ok && !saveFailed.current) {
+      notify('Browser storage is full. New changes are NOT being saved — remove some product photos.', 'error');
+    }
+    saveFailed.current = !ok;
+  }, [state, notify]);
+
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
@@ -161,11 +172,77 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
-  const resetDemo = useCallback(() => {
-    const fresh = resetERPState();
-    setState(fresh);
-    notify('Demo data has been reset to initial 30-day dataset.', 'info');
+  const clearAllData = useCallback(() => {
+    setState((prev) => clearedState(prev.settings));
+    notify('All data cleared.', 'info');
   }, [notify]);
+
+  const restoreBackup = useCallback((raw: string) => {
+    const restored = parseERPState(raw);
+    if (!restored) return { ok: false, error: 'This file is not a valid backup.' };
+    setState(restored);
+    notify('Backup restored.');
+    return { ok: true };
+  }, [notify]);
+
+  const removeProduct = useCallback((id: string) => {
+    const used =
+      state.productions.some((p) => p.productId === id) ||
+      state.stockLoadings.some((l) => l.lines.some((x) => x.productId === id)) ||
+      state.deliveries.some((d) => d.lines.some((x) => x.productId === id));
+    if (used) return { ok: false, error: 'This product has transactions. Set it to Inactive instead.' };
+    const drop = (bucket: Record<string, number>) =>
+      Object.fromEntries(Object.entries(bucket).filter(([pid]) => pid !== id));
+    setState((prev) => ({
+      ...prev,
+      products: prev.products.filter((p) => p.id !== id),
+      discountRules: prev.discountRules.filter((d) => d.productId !== id),
+      inventoryBuckets: {
+        reusableReturn: drop(prev.inventoryBuckets.reusableReturn),
+        pendingInspection: drop(prev.inventoryBuckets.pendingInspection),
+        damagedExpired: drop(prev.inventoryBuckets.damagedExpired),
+        distributorStock: Object.fromEntries(
+          Object.entries(prev.inventoryBuckets.distributorStock).map(([did, b]) => [did, drop(b)])
+        ),
+      },
+    }));
+    notify('Product deleted.', 'info');
+    return { ok: true };
+  }, [state.productions, state.stockLoadings, state.deliveries, notify]);
+
+  const removeDistributor = useCallback((id: string) => {
+    if (state.routes.some((r) => r.distributorId === id) || state.shops.some((s) => s.distributorId === id)) {
+      return { ok: false, error: 'Move this distributor\'s routes and shops first.' };
+    }
+    if ([...state.stockLoadings, ...state.deliveries, ...state.payments, ...state.settlements].some((x) => x.distributorId === id)) {
+      return { ok: false, error: 'This distributor has transactions and cannot be deleted.' };
+    }
+    setState((prev) => ({ ...prev, distributors: prev.distributors.filter((d) => d.id !== id) }));
+    notify('Distributor deleted.', 'info');
+    return { ok: true };
+  }, [state, notify]);
+
+  const removeRoute = useCallback((id: string) => {
+    if (state.shops.some((s) => s.routeId === id) || state.deliveries.some((d) => d.routeId === id)) {
+      return { ok: false, error: 'This route has shops or invoices and cannot be deleted.' };
+    }
+    setState((prev) => ({ ...prev, routes: prev.routes.filter((r) => r.id !== id) }));
+    notify('Route deleted.', 'info');
+    return { ok: true };
+  }, [state.shops, state.deliveries, notify]);
+
+  const removeShop = useCallback((id: string) => {
+    if (state.deliveries.some((d) => d.shopId === id) || state.payments.some((p) => p.shopId === id)) {
+      return { ok: false, error: 'This shop has invoices or payments and cannot be deleted.' };
+    }
+    setState((prev) => ({
+      ...prev,
+      shops: prev.shops.filter((s) => s.id !== id),
+      discountRules: prev.discountRules.filter((d) => d.shopId !== id),
+    }));
+    notify('Shop deleted.', 'info');
+    return { ok: true };
+  }, [state.deliveries, state.payments, notify]);
 
   const upsertProduct = useCallback(
     (payload: Omit<Product, 'id'> & { id?: string }) => {
@@ -256,6 +333,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return {
           ...prev,
           routes: prev.routes.map((r) => (r.id === route.id ? { ...r, ...route, id: r.id } : r)),
+          shops: prev.shops.map((s) => (s.routeId === route.id ? { ...s, distributorId: route.distributorId } : s)),
         };
       }
       return { ...prev, routes: [...prev.routes, { ...route, id: makeId('route') }] };
@@ -327,8 +405,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createdAt: new Date().toISOString(),
       };
 
-      const bucketKey: StockMovement['bucket'] =
-        payload.distributorId === 'dist-1' ? 'distributor_1' : 'distributor_2';
+      const bucketKey: StockMovement['bucket'] = `van:${payload.distributorId}`;
 
       setState((prev) => {
         const updatedProducts = prev.products.map((p) => {
@@ -351,7 +428,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             changeQty: -l.quantity,
             type: 'loading',
             referenceNo: note.noteNo,
-            reason: `Loaded to ${payload.distributorId}`,
+            reason: `Loaded to ${state.distributors.find((d) => d.id === payload.distributorId)?.name || 'van'}`,
             createdAt: note.createdAt,
           },
           {
@@ -386,7 +463,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(`Morning loading note ${note.noteNo} created.`);
       return { ok: true, note };
     },
-    [state.products, notify]
+    [state.products, state.distributors, notify]
   );
 
   const createDelivery = useCallback(
@@ -459,8 +536,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createdAt: new Date().toISOString(),
       };
 
-      const bucketKey: StockMovement['bucket'] =
-        payload.distributorId === 'dist-1' ? 'distributor_1' : 'distributor_2';
+      const bucketKey: StockMovement['bucket'] = `van:${payload.distributorId}`;
 
       setState((prev) => {
         const distMap = { ...(prev.inventoryBuckets.distributorStock[payload.distributorId] || {}) };
@@ -915,11 +991,10 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (payload.bucket === 'reusable_return') reusable[prod.id] = Math.max(0, (reusable[prod.id] || 0) + mv.changeQty);
         if (payload.bucket === 'pending_inspection') pending[prod.id] = Math.max(0, (pending[prod.id] || 0) + mv.changeQty);
         if (payload.bucket === 'damaged_expired') damaged[prod.id] = Math.max(0, (damaged[prod.id] || 0) + mv.changeQty);
-        if (payload.bucket === 'distributor_1') {
-          distStock['dist-1'] = { ...(distStock['dist-1'] || {}), [prod.id]: Math.max(0, ((distStock['dist-1'] || {})[prod.id] || 0) + mv.changeQty) };
-        }
-        if (payload.bucket === 'distributor_2') {
-          distStock['dist-2'] = { ...(distStock['dist-2'] || {}), [prod.id]: Math.max(0, ((distStock['dist-2'] || {})[prod.id] || 0) + mv.changeQty) };
+        if (payload.bucket.startsWith('van:')) {
+          const distId = payload.bucket.slice(4);
+          const van = distStock[distId] || {};
+          distStock[distId] = { ...van, [prod.id]: Math.max(0, (van[prod.id] || 0) + mv.changeQty) };
         }
 
         return {
@@ -991,7 +1066,12 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         openPrint: setPrintDoc,
         closePrint: () => setPrintDoc(null),
         updateSettings,
-        resetDemo,
+        clearAllData,
+        restoreBackup,
+        removeProduct,
+        removeDistributor,
+        removeRoute,
+        removeShop,
         upsertProduct,
         toggleProductActive,
         recordProduction,

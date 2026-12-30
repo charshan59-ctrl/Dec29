@@ -3,7 +3,7 @@ import type { Language } from '../types/erp';
 export const translations = {
   en: {
     brandName: 'Dilan Bake House',
-    demoBadge: 'LIVE DEMO DATA',
+    demoBadge: 'TRIAL VERSION',
     nav: {
       dashboard: 'Executive Dashboard',
       products: 'Products',
@@ -40,7 +40,6 @@ export const translations = {
       delete: 'Delete',
       print: 'Print',
       exportCsv: 'Export CSV',
-      resetDemo: 'Reset Demo Data',
       status: 'Status',
       active: 'Active',
       inactive: 'Inactive',
@@ -67,7 +66,7 @@ export const translations = {
   },
   si: {
     brandName: 'ඩිලාන් බේක් හවුස්',
-    demoBadge: 'ආදර්ශ දත්ත',
+    demoBadge: 'අත්හදා බැලීම',
     nav: {
       dashboard: 'ප්‍රධාන උපකරණ පුවරුව',
       products: 'නිෂ්පාදන',
@@ -104,7 +103,6 @@ export const translations = {
       delete: 'මකන්න',
       print: 'මුද්‍රණය කරන්න',
       exportCsv: 'CSV ලෙස ගන්න',
-      resetDemo: 'ආදර්ශ දත්ත යළි පිහිටුවන්න',
       status: 'තත්ත්වය',
       active: 'සක්‍රිය',
       inactive: 'අක්‍රිය',

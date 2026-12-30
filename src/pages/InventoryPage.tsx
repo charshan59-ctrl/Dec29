@@ -17,6 +17,11 @@ export const InventoryPage: React.FC = () => {
     else { setAdjQty(0); setAdjReason(''); }
   };
 
+  const bucketLabel = (bucket: StockMovement['bucket']) =>
+    bucket.startsWith('van:')
+      ? `Van: ${state.distributors.find((d) => d.id === bucket.slice(4))?.name || '—'}`
+      : bucket.replace(/_/g, ' ');
+
   const pendingEntries = Object.entries(state.inventoryBuckets.pendingInspection).filter(([, q]) => q > 0);
 
   return (
@@ -33,8 +38,7 @@ export const InventoryPage: React.FC = () => {
               <tr className="border-b border-stone-200 text-stone-500 dark:border-white/10">
                 <th className="py-2">Product</th>
                 <th className="py-2 text-right">Bakery</th>
-                <th className="py-2 text-right">Dist 01</th>
-                <th className="py-2 text-right">Dist 02</th>
+                {state.distributors.map((d) => <th key={d.id} className="py-2 pl-3 text-right">{d.name}</th>)}
                 <th className="py-2 text-right text-[#16845B]">Reusable Ret.</th>
                 <th className="py-2 text-right text-[#8C621F]">Pending Insp.</th>
                 <th className="py-2 text-right text-[#C83C3C]">Damaged/Exp.</th>
@@ -42,8 +46,6 @@ export const InventoryPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-stone-100 dark:divide-white/5">
               {state.products.map((p) => {
-                const d1 = state.inventoryBuckets.distributorStock['dist-1']?.[p.id] || 0;
-                const d2 = state.inventoryBuckets.distributorStock['dist-2']?.[p.id] || 0;
                 const reuse = state.inventoryBuckets.reusableReturn[p.id] || 0;
                 const pend = state.inventoryBuckets.pendingInspection[p.id] || 0;
                 const dmg = state.inventoryBuckets.damagedExpired[p.id] || 0;
@@ -51,8 +53,9 @@ export const InventoryPage: React.FC = () => {
                   <tr key={p.id}>
                     <td className="py-2 font-bold">{p.name} <span className="font-normal text-stone-400">({p.code})</span></td>
                     <td className="py-2 text-right font-extrabold">{p.stock}</td>
-                    <td className="py-2 text-right">{d1}</td>
-                    <td className="py-2 text-right">{d2}</td>
+                    {state.distributors.map((d) => (
+                      <td key={d.id} className="py-2 text-right">{state.inventoryBuckets.distributorStock[d.id]?.[p.id] || 0}</td>
+                    ))}
                     <td className="py-2 text-right text-[#16845B] font-semibold">{reuse}</td>
                     <td className="py-2 text-right text-[#8C621F] font-semibold">{pend}</td>
                     <td className="py-2 text-right text-[#C83C3C] font-semibold">{dmg}</td>
@@ -116,8 +119,7 @@ export const InventoryPage: React.FC = () => {
             </select>
             <select value={adjBucket} onChange={(e) => setAdjBucket(e.target.value as StockMovement['bucket'])} className="rounded-xl border px-3 py-2 dark:bg-[#2E2521] dark:border-white/10">
               <option value="bakery">Bakery Stock</option>
-              <option value="distributor_1">Distributor 01</option>
-              <option value="distributor_2">Distributor 02</option>
+              {state.distributors.map((d) => <option key={d.id} value={`van:${d.id}`}>Van: {d.name}</option>)}
               <option value="reusable_return">Reusable Return</option>
               <option value="pending_inspection">Pending Inspection</option>
               <option value="damaged_expired">Damaged / Expired</option>
@@ -154,7 +156,7 @@ export const InventoryPage: React.FC = () => {
                   <td className="py-2">{m.date}</td>
                   <td className="py-2 font-mono text-[10px]">{m.referenceNo}</td>
                   <td className="py-2 font-semibold">{m.productName}</td>
-                  <td className="py-2 uppercase text-[10px]">{m.bucket.replace('_', ' ')}</td>
+                  <td className="py-2 uppercase text-[10px]">{bucketLabel(m.bucket)}</td>
                   <td className={`py-2 text-right font-extrabold ${m.changeQty >= 0 ? 'text-[#16845B]' : 'text-[#C83C3C]'}`}>
                     {m.changeQty > 0 ? `+${m.changeQty}` : m.changeQty}
                   </td>

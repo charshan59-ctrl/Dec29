@@ -1,17 +1,20 @@
+import { Link } from 'react-router-dom';
 import React, { useMemo, useRef, useState } from 'react';
 import { Receipt, Search, Plus, Minus, Printer, Trash2, AlertTriangle } from 'lucide-react';
 import { useERP } from '../context/ERPContext';
 import type { PaymentMethod } from '../types/erp';
 import { formatLKR, resolveEffectivePrice, roundCurrency } from '../utils/accounting';
+import { ProductImage } from '../components/ui/ProductImage';
 import { getTodayColombo } from '../services/erpService';
 
 export const BillingPage: React.FC = () => {
   const { state, createDelivery, openPrint, notify } = useERP();
-  const [distributorId, setDistributorId] = useState(state.settings.activeDistributorId || 'dist-1');
+  const [distributorId, setDistributorId] = useState(
+    () =>
+      (state.distributors.find((d) => state.shops.some((s) => s.distributorId === d.id)) || state.distributors[0])?.id || ''
+  );
   const [shopId, setShopId] = useState(
-    state.shops.find((s) => s.distributorId === (state.settings.activeDistributorId || 'dist-1'))?.id ||
-      state.shops[0]?.id ||
-      ''
+    () => state.shops.find((s) => s.distributorId === distributorId)?.id || ''
   );
   const [date, setDate] = useState(getTodayColombo());
   const [search, setSearch] = useState('');
@@ -91,7 +94,7 @@ export const BillingPage: React.FC = () => {
               const next = e.target.value;
               setDistributorId(next);
               const firstShop = state.shops.find((s) => s.distributorId === next);
-              if (firstShop) setShopId(firstShop.id);
+              setShopId(firstShop?.id || '');
               setCart({});
             }}
             className="rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold dark:bg-[#2E2521] dark:border-white/10"
@@ -105,6 +108,7 @@ export const BillingPage: React.FC = () => {
             onChange={(e) => setShopId(e.target.value)}
             className="flex-1 min-w-[160px] rounded-xl border border-stone-200 px-3 py-2 text-xs font-bold dark:bg-[#2E2521] dark:border-white/10"
           >
+            {distShops.length === 0 && <option value="">No shops for this distributor</option>}
             {distShops.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} (Due: {formatLKR(s.outstandingBalance)})
@@ -128,6 +132,13 @@ export const BillingPage: React.FC = () => {
           </div>
         </div>
 
+        {!Object.values(vanStock).some((q) => q > 0) && (
+          <Link to="/loading" className="flex items-center gap-2 rounded-xl bg-[#C89545]/15 p-3.5 text-sm font-bold text-[#8C621F] dark:text-[#DFB66E]">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            {state.settings.language === 'si' ? 'වාහනයේ බඩු නැත. මුලින්ම බඩු පටවන්න.' : 'This van is empty. Load stock first.'}
+          </Link>
+        )}
+
         <div id="billing-products" className="billing-products grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {filteredProducts.map((p) => {
             const avail = vanStock[p.id] || 0;
@@ -141,7 +152,7 @@ export const BillingPage: React.FC = () => {
                 } ${avail === 0 ? 'opacity-50' : ''}`}
               >
                 <div className="relative aspect-square bg-[#F8F4ED]">
-                  <img src={p.image} alt={p.name} className="h-full w-full object-cover" />
+                  <ProductImage src={p.image} alt={p.name} className="h-full w-full" />
                   <span className={`absolute right-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold text-white ${avail > 0 ? 'bg-[#4A2C20]/85' : 'bg-[#C83C3C]'}`}>
                     Van: {avail}
                   </span>

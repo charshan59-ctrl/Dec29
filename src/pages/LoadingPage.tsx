@@ -6,7 +6,7 @@ import { getTodayColombo } from '../services/erpService';
 
 export const LoadingPage: React.FC = () => {
   const { state, createStockLoading, openPrint, notify } = useERP();
-  const [distributorId, setDistributorId] = useState(state.distributors[0]?.id || 'dist-1');
+  const [distributorId, setDistributorId] = useState(state.distributors[0]?.id || '');
   const [date, setDate] = useState(getTodayColombo());
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 

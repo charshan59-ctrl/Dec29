@@ -7,7 +7,7 @@ import { getTodayColombo } from '../services/erpService';
 export const ProductionPage: React.FC = () => {
   const { state, recordProduction, notify } = useERP();
   const [date, setDate] = useState(getTodayColombo());
-  const [productId, setProductId] = useState(state.products[0]?.id || '');
+  const [productId, setProductId] = useState(state.products.find((p) => p.active)?.id || '');
   const [quantity, setQuantity] = useState(100);
   const [batchNo, setBatchNo] = useState(`B-${getTodayColombo().replace(/-/g, '')}-A`);
   const [notes, setNotes] = useState('Morning oven batch');

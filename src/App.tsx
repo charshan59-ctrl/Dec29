@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { ERPProvider } from './context/ERPContext';
 import { AppShell } from './components/layout/AppShell';
+import { SetupGate } from './components/ui/SetupGate';
 import { DashboardPage } from './pages/DashboardPage';
 const ProductsPage = lazy(() => import('./pages/ProductsPage').then(m => ({ default: m.ProductsPage })));
 const ProductionPage = lazy(() => import('./pages/ProductionPage').then(m => ({ default: m.ProductionPage })));
@@ -26,16 +27,16 @@ export function App() {
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/products" element={<ProductsPage />} />
-            <Route path="/production" element={<ProductionPage />} />
+            <Route path="/production" element={<SetupGate needs={['products']}><ProductionPage /></SetupGate>} />
             <Route path="/distributors" element={<DistributorsPage />} />
             <Route path="/routes" element={<RoutesShopsPage />} />
-            <Route path="/loading" element={<LoadingPage />} />
-            <Route path="/billing" element={<BillingPage />} />
-            <Route path="/returns" element={<ReturnsPage />} />
-            <Route path="/discounts" element={<DiscountsPage />} />
-            <Route path="/payments" element={<PaymentsPage />} />
-            <Route path="/settlement" element={<SettlementPage />} />
-            <Route path="/inventory" element={<InventoryPage />} />
+            <Route path="/loading" element={<SetupGate needs={['products', 'distributors']}><LoadingPage /></SetupGate>} />
+            <Route path="/billing" element={<SetupGate needs={['products', 'distributors', 'shops']}><BillingPage /></SetupGate>} />
+            <Route path="/returns" element={<SetupGate needs={['deliveries']}><ReturnsPage /></SetupGate>} />
+            <Route path="/discounts" element={<SetupGate needs={['products']}><DiscountsPage /></SetupGate>} />
+            <Route path="/payments" element={<SetupGate needs={['shops']}><PaymentsPage /></SetupGate>} />
+            <Route path="/settlement" element={<SetupGate needs={['distributors']}><SettlementPage /></SetupGate>} />
+            <Route path="/inventory" element={<SetupGate needs={['products']}><InventoryPage /></SetupGate>} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

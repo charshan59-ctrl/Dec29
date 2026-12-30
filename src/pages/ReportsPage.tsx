@@ -27,7 +27,7 @@ type ReportName = (typeof REPORTS)[number];
 export const ReportsPage: React.FC = () => {
   const { state, recordPurchase, openPrint } = useERP();
   const [active, setActive] = useState<ReportName>('Profit and Loss Report');
-  const [fromDate, setFromDate] = useState('2026-12-01');
+  const [fromDate, setFromDate] = useState(getTodayColombo().slice(0, 8) + '01');
   const [toDate, setToDate] = useState(getTodayColombo());
   const [distFilter, setDistFilter] = useState('all');
 

@@ -5,7 +5,7 @@ import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-
 import {
   LayoutDashboard, Croissant, Factory, Truck, MapPin, PackagePlus, Receipt,
   RotateCcw, Tag, Wallet, Scale, Boxes, BarChart3, Settings, Menu, X, Sun, Moon,
-  Languages, RotateCw, ChevronLeft, ChevronRight, ShieldCheck, PanelLeftClose,
+  Languages, ChevronLeft, ChevronRight, ShieldCheck, PanelLeftClose,
 } from 'lucide-react';
 import { useERP } from '../../context/ERPContext';
 import { getT } from '../../i18n/translations';
@@ -13,7 +13,7 @@ import { ToastContainer } from '../ui/Toast';
 import { PrintableDocumentModal } from '../print/PrintableDocumentModal';
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { state, updateSettings, resetDemo } = useERP();
+  const { state, updateSettings } = useERP();
   const t = getT(state.settings.language);
   const si = state.settings.language === 'si';
   const location = useLocation();
@@ -87,13 +87,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     };
   }, [mobileOpen]);
 
-  const handleReset = () => {
-    if (window.confirm('Reset all Dilan Bake House demonstration data to the initial 30-day dataset?')) resetDemo();
-  };
   const roleSelect = (
-    <select aria-label="Demo role" value={state.settings.activeRole}
+    <select aria-label="Role view" value={state.settings.activeRole}
       onChange={e => updateSettings({ activeRole: e.target.value as 'admin' | 'distributor' | 'staff' })}
-      className="shell-control text-xs font-bold" title="Demo role switcher (not production authentication)">
+      className="shell-control text-xs font-bold" title="Preview each role (not a login)">
       <option value="admin">{t.roles.admin}</option>
       <option value="distributor">{t.roles.distributor}</option>
       <option value="staff">{t.roles.staff}</option>
@@ -143,7 +140,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <div className={`sidebar-footer ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
             <div className="flex items-center gap-2.5">
               <span className="demo-shield"><ShieldCheck className="h-4 w-4" /></span>
-              {!collapsed && <div><div className="text-xs font-bold text-white">{si ? 'ආදර්ශ පද්ධතිය' : 'Demo workspace'}</div><div className="text-[10px] text-[#dcbc8c]">Harsh Apex Digital Solutions</div></div>}
+              {!collapsed && <div><div className="text-xs font-bold text-white">{si ? 'අත්හදා බැලීමේ පද්ධතිය' : 'Trial workspace'}</div><div className="text-[10px] text-[#dcbc8c]">Harsh Apex Digital Solutions</div></div>}
             </div>
           </div>
         </aside>
@@ -158,7 +155,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <button ref={closeButton} onClick={closeMenu} className="rounded-xl p-2 text-white hover:bg-white/10" aria-label="Close navigation"><X className="h-5 w-5" /></button>
               </div>
               {renderNav(false, true)}
-              <div className="border-t border-white/10 p-4 flex gap-2 items-center flex-wrap">{roleSelect}<button onClick={handleReset} className="shell-control text-xs font-bold">Reset demo</button></div>
+              <div className="border-t border-white/10 p-4 flex gap-2 items-center flex-wrap">{roleSelect}</div>
             </motion.div>
           </motion.div>}
         </AnimatePresence>
@@ -179,7 +176,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <div className="hidden sm:block">{roleSelect}</div>
               <button onClick={() => updateSettings({ language: si ? 'en' : 'si' })} className="shell-control gap-1.5 text-xs font-bold" aria-label="Switch English / Sinhala" title="Switch language"><Languages className="h-4 w-4" /><span>{si ? 'EN' : 'සිං'}</span></button>
               <button onClick={() => updateSettings({ theme: state.settings.theme === 'light' ? 'dark' : 'light' })} className="shell-control" aria-label="Toggle theme" title="Toggle theme">{state.settings.theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}</button>
-              <button onClick={handleReset} className="shell-control hidden md:inline-flex gap-1.5 text-xs font-bold" aria-label={t.common.resetDemo} title={t.common.resetDemo}><RotateCw className="h-4 w-4" /><span className="hidden 2xl:inline">{t.common.resetDemo}</span></button>
             </div>
           </header>
 

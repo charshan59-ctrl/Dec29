@@ -4,24 +4,24 @@ A complete, interactive frontend demonstration built for **Dilan Bake House** (T
 
 Developed by **Harsh Apex Digital Solutions**.
 
-> **Important Note:** All business transactions, shop profiles, distributor names, and financial figures in this application are **fictional demonstration data** stored in browser `localStorage`. Role switching (Admin / Distributor / Staff) is for workflow preview only and is not production authentication.
+> **Trial version:** The system starts empty. Products, distributors, routes, shops and transactions are entered by the user and saved in that browser's `localStorage` only (no sync between devices). Use **Settings → Download backup / Restore backup** to keep or move data. Role switching is a preview, not authentication.
 
 ## Features (14 Functional Modules)
 
 1. **Executive Dashboard** — Live KPIs, daily net sales vs. actual profit trend chart, distributor comparison, best-selling products, and recent invoices.
-2. **Product Management** — 25 Sri Lankan bakery products with manual production costs, selling prices, retail prices, search/filter, active/inactive toggle, and real WebP photography.
+2. **Product Management** — Add, edit and delete products with optional photo, manual production costs, selling prices, retail prices, search/filter, own categories, and active/inactive toggle.
 3. **Daily Production** — Batch entry automatically updating bakery stock and valuing batches using manual production costs.
-4. **Distributor Management** — 2 distributors with daily metrics and mobile van stock inspector.
-5. **Routes & Shops** — 4 Kuruwita-area routes and 20 retail shops with credit limits and live outstanding balances.
+4. **Distributor Management** — Add any number of distributors, with daily metrics and mobile van stock inspector.
+5. **Routes & Shops** — Add routes and retail shops with credit limits and live outstanding balances.
 6. **Morning Stock Loading** — Prevents loading above available bakery stock and generates printable loading notes.
 7. **Shop Delivery & Billing** — Fast mobile-friendly billing grid with live discount resolution, van stock guard, cash/credit/bank/partial payment, and printable customer invoices (production costs hidden).
 8. **Evening Returns** — Linked to original invoices with 5 return classifications (`unsold_reusable`, `damaged`, `expired`, `unsold_non_reusable`, `pending_inspection`). Separates customer invoice adjustments (effective selling price) from write-off losses (original manual production cost).
 9. **Special Discount Management** — Product-wide and shop-specific override discounts (fixed LKR or %), date validity, enable/disable, double-discount prevention, and below-cost profit warnings.
 10. **Payments & Credit** — Collect cash/bank transfer payments against invoices or outstanding balances with printable receipts.
 11. **Daily Distributor Settlement** — Full quantity & cash reconciliation with duplicate settlement prevention and printable reports.
-12. **Inventory Management** — Tracks stock across 6 buckets (Bakery, Distributor 01, Distributor 02, Reusable Returned, Pending Inspection, Damaged/Expired), pending return reclassification, audit-logged manual adjustments.
+12. **Inventory Management** — Tracks stock by location (Bakery, each distributor van, Reusable Returned, Pending Inspection, Damaged/Expired), pending return reclassification, audit-logged manual adjustments.
 13. **Reports & Analytics** — 15 reports including Profit & Loss, Sales, Purchase (kept separate from manual production cost to prevent double counting), Return Cost, Outstanding Payments, CSV export, and printable P&L.
-14. **Settings & User Management** — Business profile, Sinhala/English language switching, Light/Dark mode, printer format presets (A4 / 80mm / 58mm), demo role switcher, JSON backup export, and Reset Demo Data.
+14. **Settings & User Management** — Business profile, Sinhala/English language switching, Light/Dark mode, printer format presets (A4 / 80mm / 58mm), role preview, JSON backup export, and Reset Demo Data.
 
 ## Local Development
 

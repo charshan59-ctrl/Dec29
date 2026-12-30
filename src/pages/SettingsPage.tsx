@@ -1,21 +1,31 @@
 import React from 'react';
-import { Settings, RotateCw, Download, ShieldAlert, Languages, Sun, Moon, Printer } from 'lucide-react';
+import { Settings, Trash2, Upload, Download, ShieldAlert, Languages, Sun, Moon, Printer } from 'lucide-react';
 import { useERP } from '../context/ERPContext';
 import type { PrinterFormat, UserRole } from '../types/erp';
 
 export const SettingsPage: React.FC = () => {
-  const { state, updateSettings, resetDemo, notify } = useERP();
+  const { state, updateSettings, clearAllData, restoreBackup, notify } = useERP();
   const { settings } = state;
 
-  const exportDemoJson = () => {
+  const exportBackup = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'dilan-bake-house-demo-backup.json';
+    a.download = 'dilan-bake-house-backup.json';
     a.click();
     URL.revokeObjectURL(url);
-    notify('Demo data backup exported.');
+    notify('Backup downloaded.');
+  };
+
+  const importBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (file && window.confirm('Replace everything here with this backup?')) {
+      const res = restoreBackup(await file.text());
+      if (!res.ok) notify(res.error || 'Restore failed', 'error');
+    }
+    input.value = '';
   };
 
   return (
@@ -29,7 +39,7 @@ export const SettingsPage: React.FC = () => {
           <img src={settings.logoUrl} alt="Dilan Bake House logo" className="h-16 w-16 rounded-full object-cover ring-2 ring-[#C89545]" />
           <div>
             <div className="font-extrabold">{settings.businessName}</div>
-            <div className="text-xs text-stone-500">Proposed demonstration brand identity • Developed by Harsh Apex Digital Solutions</div>
+            <div className="text-xs text-stone-500">Developed by Harsh Apex Digital Solutions</div>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
@@ -80,11 +90,11 @@ export const SettingsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Demo Role & Data Management */}
+      {/* Role preview and data */}
       <div className="rounded-2xl border border-[#4A2C20]/10 bg-white p-5 shadow-card dark:bg-[#241D1A] dark:border-white/10 space-y-4">
         <div className="flex items-start gap-2 rounded-xl bg-[#C89545]/15 p-3 text-xs text-[#8C621F] dark:text-[#DFB66E]">
           <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
-          <span><b>Demonstration Role Switcher:</b> Switching between Admin, Distributor, and Staff previews workflow views in this frontend demo only — it is <b>not</b> production authentication.</span>
+          <span><b>Trial version:</b> data is saved only in this browser on this device, and switching roles is a preview, not a login. Download a backup to keep or move your data.</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {(['admin', 'distributor', 'staff'] as UserRole[]).map((role) => (
@@ -94,16 +104,20 @@ export const SettingsPage: React.FC = () => {
           ))}
         </div>
         <div className="flex flex-wrap gap-3 pt-2 border-t border-stone-100 dark:border-white/10">
-          <button onClick={exportDemoJson} className="flex items-center gap-1.5 rounded-xl bg-[#16845B] px-4 py-2.5 text-xs font-bold text-white">
-            <Download className="h-4 w-4" /> Export Demo Data (JSON)
+          <button onClick={exportBackup} className="flex items-center gap-1.5 rounded-xl bg-[#16845B] px-4 py-2.5 text-xs font-bold text-white">
+            <Download className="h-4 w-4" /> Download backup
           </button>
+          <label className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#4A2C20]/30 px-4 py-2.5 text-xs font-bold text-[#4A2C20] dark:border-white/20 dark:text-white">
+            <Upload className="h-4 w-4" /> Restore backup
+            <input type="file" accept="application/json,.json" className="sr-only" onChange={importBackup} />
+          </label>
           <button
             onClick={() => {
-              if (window.confirm('Reset all demo data to initial 30-day sample state?')) resetDemo();
+              if (window.confirm('Delete ALL products, shops, distributors and transactions? This cannot be undone. Download a backup first if you need one.')) clearAllData();
             }}
             className="flex items-center gap-1.5 rounded-xl bg-[#C83C3C] px-4 py-2.5 text-xs font-bold text-white"
           >
-            <RotateCw className="h-4 w-4" /> Reset Demo Data
+            <Trash2 className="h-4 w-4" /> Clear all data
           </button>
         </div>
       </div>
