@@ -47,8 +47,8 @@ export function clearedState(settings: BusinessSettings): ERPState {
 
 /** Calendar date in Sri Lanka, YYYY-MM-DD. */
 export function getTodayColombo(offsetDays = 0): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' })
-    .format(new Date(Date.now() + offsetDays * 86400000));
+  // Sri Lanka is always UTC+5:30. Fixed arithmetic, because locale date formats differ between browsers.
+  return new Date(Date.now() + 5.5 * 3600000 + offsetDays * 86400000).toISOString().slice(0, 10);
 }
 
 export function getNowTime(): string {
