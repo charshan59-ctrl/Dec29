@@ -106,7 +106,7 @@ interface ERPContextValue {
     distributorId: string;
     date: string;
     actualCash: number;
-    stockReturnedToBakeryQty: number;
+    returnedItems: { productId: string; quantity: number }[];
     notes?: string;
   }) => { ok: boolean; error?: string; settlement?: DailySettlement };
   adjustStock: (payload: {
@@ -868,7 +868,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       distributorId: string;
       date: string;
       actualCash: number;
-      stockReturnedToBakeryQty: number;
+      returnedItems: { productId: string; quantity: number }[];
       notes?: string;
     }) => {
       const duplicate = state.settlements.find(
@@ -899,6 +899,14 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const returnedFromShopsQty = dayRets.reduce((s, r) => s + r.lines.reduce((a, l) => a + l.quantity, 0), 0);
       const distStock = state.inventoryBuckets.distributorStock[payload.distributorId] || {};
       const remainingVanQty = Object.values(distStock).reduce((s, q) => s + q, 0);
+      const unloaded = payload.returnedItems
+        .map((i) => ({ productId: i.productId, quantity: Math.floor(i.quantity) }))
+        .filter((i) => i.quantity > 0);
+      const excess = unloaded.find((i) => i.quantity > (distStock[i.productId] || 0));
+      if (excess) {
+        const name = state.products.find((p) => p.id === excess.productId)?.name || 'this product';
+        return { ok: false, error: `Only ${distStock[excess.productId] || 0} of ${name} left on the van.` };
+      }
 
       const grossDistributionValue = roundCurrency(dayInvs.reduce((s, i) => s + i.grossTotal, 0));
       const totalDiscounts = roundCurrency(dayInvs.reduce((s, i) => s + i.totalDiscount, 0));
@@ -923,7 +931,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deliveredQty,
         returnedFromShopsQty,
         remainingVanQty,
-        stockReturnedToBakeryQty: Math.max(0, Math.floor(payload.stockReturnedToBakeryQty)),
+        stockReturnedToBakeryQty: unloaded.reduce((s, i) => s + i.quantity, 0),
         grossDistributionValue,
         totalDiscounts,
         returnNoteValue,
@@ -940,8 +948,40 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createdAt: new Date().toISOString(),
       };
 
+      // Goods left on the van go back into bakery stock, each logged in both places.
+      const movements: StockMovement[] = unloaded.flatMap((i) => {
+        const entry = (bucket: StockMovement['bucket'], changeQty: number): StockMovement => ({
+          id: makeId('mv'),
+          date: payload.date,
+          productId: i.productId,
+          productName: state.products.find((p) => p.id === i.productId)?.name || i.productId,
+          bucket,
+          changeQty,
+          type: 'settlement',
+          referenceNo: settlement.settlementNo,
+          reason: 'Unsold van stock returned to bakery',
+          createdAt: settlement.createdAt,
+        });
+        return [entry('bakery', i.quantity), entry(`van:${payload.distributorId}`, -i.quantity)];
+      });
+      const back = new Map(unloaded.map((i) => [i.productId, i.quantity]));
+
       setState((prev) => ({
         ...prev,
+        products: prev.products.map((p) => (back.has(p.id) ? { ...p, stock: p.stock + back.get(p.id)! } : p)),
+        inventoryBuckets: {
+          ...prev.inventoryBuckets,
+          distributorStock: {
+            ...prev.inventoryBuckets.distributorStock,
+            [payload.distributorId]: Object.fromEntries(
+              Object.entries(prev.inventoryBuckets.distributorStock[payload.distributorId] || {}).map(([id, q]) => [
+                id,
+                Math.max(0, q - (back.get(id) || 0)),
+              ])
+            ),
+          },
+        },
+        stockMovements: [...movements, ...prev.stockMovements],
         settlements: [settlement, ...prev.settlements],
         stockLoadings: prev.stockLoadings.map((l) =>
           l.distributorId === payload.distributorId && l.date === payload.date

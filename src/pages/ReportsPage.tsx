@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BarChart3, Download, Printer, Plus } from 'lucide-react';
 import { useERP } from '../context/ERPContext';
 import { aggregateAccounting, formatLKR, roundCurrency } from '../utils/accounting';
+import { buildReport, formatCell } from '../utils/reports';
 import { downloadCSV, getTodayColombo } from '../services/erpService';
 
 const REPORTS = [
@@ -50,53 +51,28 @@ export const ReportsPage: React.FC = () => {
     return { invs, rets, prods, purs, acc };
   }, [state, fromDate, toDate, distFilter]);
 
+  const isPnL = active === 'Profit and Loss Report';
+  const table = useMemo(
+    () => (isPnL ? null : buildReport(active, state, { from: fromDate, to: toDate, distributorId: distFilter })),
+    [isPnL, active, state, fromDate, toDate, distFilter]
+  );
+
   const handleExport = () => {
-    if (active === 'Sales Report' || active === 'All Transactions Report') {
-      downloadCSV(
-        `dilan-bake-house-${active.toLowerCase().replace(/\s+/g, '-')}.csv`,
-        ['Invoice #', 'Date', 'Shop', 'Gross', 'Discount', 'Return Ded.', 'Net Payable', 'Paid', 'Due'],
-        filtered.invs.map((i) => [
-          i.invoiceNo,
-          i.date,
-          state.shops.find((s) => s.id === i.shopId)?.name || i.shopId,
-          i.grossTotal,
-          i.totalDiscount,
-          i.returnDeduction,
-          i.netPayable,
-          i.amountPaid,
-          i.balanceDue,
-        ])
-      );
-    } else if (active === 'Return Cost Report' || active === 'Return Note Report') {
-      downloadCSV(
-        'dilan-bake-house-return-cost-report.csv',
-        ['Return #', 'Invoice #', 'Date', 'Customer Adjustment', 'Prod Cost Returned', 'Write-Off Loss'],
-        filtered.rets.map((r) => [
-          r.returnNo, r.invoiceNo, r.date, r.totalCustomerAdjustment, r.totalProductionCostReturned, r.totalWriteOffLoss,
-        ])
-      );
-    } else if (active === 'Purchase Report') {
-      downloadCSV(
-        'dilan-bake-house-purchases.csv',
-        ['Purchase #', 'Date', 'Supplier', 'Category', 'Description', 'Amount'],
-        filtered.purs.map((p) => [p.purchaseNo, p.date, p.supplier, p.category, p.description, p.amount])
-      );
-    } else {
-      downloadCSV(
-        `dilan-bake-house-pnl.csv`,
-        ['Metric', 'Amount (LKR)'],
-        [
-          ['Gross Distribution Value', filtered.acc.grossDistribution],
-          ['Special Discounts', -filtered.acc.totalDiscounts],
-          ['Return Note Deductions', -filtered.acc.returnDeduction],
-          ['Net Sales Revenue', filtered.acc.netSalesRevenue],
-          ['Production Cost of Sold Items', -filtered.acc.productionCostOfSold],
-          ['Sales Profit Before Return Loss', filtered.acc.salesProfitBeforeReturnLoss],
-          ['Return Production Cost Write-Off Loss', -filtered.acc.writeOffReturnCostLoss],
-          ['Actual Net Profit', filtered.acc.actualNetProfit],
-        ]
-      );
+    const file = `dilan-bake-house-${active.toLowerCase().replace(/[^a-z]+/g, '-')}.csv`;
+    if (table) {
+      downloadCSV(file, table.columns.map((c) => c.label), table.total ? [...table.rows, table.total] : table.rows);
+      return;
     }
+    downloadCSV(file, ['Metric', 'Amount (LKR)'], [
+      ['Gross Distribution Value', filtered.acc.grossDistribution],
+      ['Special Discounts', -filtered.acc.totalDiscounts],
+      ['Return Note Deductions', -filtered.acc.returnDeduction],
+      ['Net Sales Revenue', filtered.acc.netSalesRevenue],
+      ['Production Cost of Sold Items', -filtered.acc.productionCostOfSold],
+      ['Sales Profit Before Return Loss', filtered.acc.salesProfitBeforeReturnLoss],
+      ['Return Production Cost Write-Off Loss', -filtered.acc.writeOffReturnCostLoss],
+      ['Actual Net Profit', filtered.acc.actualNetProfit],
+    ]);
   };
 
   const handlePrintPnL = () => {
@@ -196,7 +172,7 @@ export const ReportsPage: React.FC = () => {
         )}
 
         {active === 'Purchase Report' && (
-          <div className="space-y-4">
+          <div className="mb-4">
             <form onSubmit={handleAddPurchase} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2 rounded-xl bg-[#F8F4ED] p-3 text-xs dark:bg-white/5">
               <input required placeholder="Supplier" value={purSupplier} onChange={(e) => setPurSupplier(e.target.value)} className="rounded-lg border px-2.5 py-1.5 dark:bg-black/20 dark:border-white/10" />
               <select value={purCat} onChange={(e) => setPurCat(e.target.value)} className="rounded-lg border px-2 py-1.5 dark:bg-[#2E2521] dark:border-white/10">
@@ -206,77 +182,36 @@ export const ReportsPage: React.FC = () => {
               <input required type="number" min={1} placeholder="Amount LKR" value={purAmt || ''} onChange={(e) => setPurAmt(Number(e.target.value))} className="rounded-lg border px-2.5 py-1.5 font-bold dark:bg-black/20 dark:border-white/10" />
               <button type="submit" className="flex items-center justify-center gap-1 rounded-lg bg-[#4A2C20] px-3 py-1.5 font-bold text-white"><Plus className="h-3.5 w-3.5" /> Add</button>
             </form>
-            <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead><tr className="border-b text-stone-500"><th className="py-2">Ref</th><th className="py-2">Date</th><th className="py-2">Supplier</th><th className="py-2">Category</th><th className="py-2">Description</th><th className="py-2 text-right">Amount</th></tr></thead>
-                <tbody className="divide-y divide-stone-100 dark:divide-white/5">
-                  {filtered.purs.map((p) => (
-                    <tr key={p.id}><td className="py-2 font-mono">{p.purchaseNo}</td><td className="py-2">{p.date}</td><td className="py-2 font-bold">{p.supplier}</td><td className="py-2">{p.category}</td><td className="py-2">{p.description}</td><td className="py-2 text-right font-extrabold">{formatLKR(p.amount)}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </div>
         )}
 
-        {(active === 'Return Cost Report' || active === 'Return Note Report') && (
+        {table && (table.rows.length === 0 ? (
+          <p className="py-8 text-center text-sm text-stone-500">No records for this period.</p>
+        ) : (
           <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead><tr className="border-b text-stone-500"><th className="py-2">Return #</th><th className="py-2">Invoice</th><th className="py-2">Date</th><th className="py-2 text-right">Customer Ded.</th><th className="py-2 text-right">Prod Cost Value</th><th className="py-2 text-right">Write-Off Loss</th></tr></thead>
+              <thead>
+                <tr className="border-b text-stone-500">
+                  {table.columns.map((c) => <th key={c.label} className={`whitespace-nowrap py-2 pr-3 ${c.type ? 'text-right' : ''}`}>{c.label}</th>)}
+                </tr>
+              </thead>
               <tbody className="divide-y divide-stone-100 dark:divide-white/5">
-                {filtered.rets.slice(0, 40).map((r) => (
-                  <tr key={r.id}><td className="py-2 font-mono font-bold">{r.returnNo}</td><td className="py-2">{r.invoiceNo}</td><td className="py-2">{r.date}</td><td className="py-2 text-right">{formatLKR(r.totalCustomerAdjustment)}</td><td className="py-2 text-right">{formatLKR(r.totalProductionCostReturned)}</td><td className="py-2 text-right font-extrabold text-[#C83C3C]">{formatLKR(r.totalWriteOffLoss)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {active === 'Outstanding Payments' && (
-          <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead><tr className="border-b text-stone-500"><th className="py-2">Shop</th><th className="py-2">Distributor</th><th className="py-2">Phone</th><th className="py-2 text-right">Credit Limit</th><th className="py-2 text-right">Outstanding</th></tr></thead>
-              <tbody className="divide-y divide-stone-100 dark:divide-white/5">
-                {state.shops.filter((s) => s.outstandingBalance > 0).sort((a, b) => b.outstandingBalance - a.outstandingBalance).map((s) => (
-                  <tr key={s.id}><td className="py-2 font-bold">{s.name}</td><td className="py-2">{state.distributors.find((d) => d.id === s.distributorId)?.name}</td><td className="py-2">{s.phone}</td><td className="py-2 text-right">{formatLKR(s.creditLimit)}</td><td className="py-2 text-right font-extrabold text-[#C83C3C]">{formatLKR(s.outstandingBalance)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {active !== 'Profit and Loss Report' &&
-          active !== 'Purchase Report' &&
-          active !== 'Return Cost Report' &&
-          active !== 'Return Note Report' &&
-          active !== 'Outstanding Payments' && (
-            <div tabIndex={0} role="region" aria-label="Scrollable data table" className="table-scroll overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b text-stone-500">
-                    <th className="py-2">Ref / Date</th>
-                    <th className="py-2">Entity</th>
-                    <th className="py-2 text-right">Gross</th>
-                    <th className="py-2 text-right">Discounts</th>
-                    <th className="py-2 text-right">Returns</th>
-                    <th className="py-2 text-right">Net Amount</th>
+                {table.rows.map((row, i) => (
+                  <tr key={i}>
+                    {row.map((v, j) => <td key={j} className={`py-2 pr-3 ${table.columns[j].type ? 'whitespace-nowrap text-right tabular-nums' : ''} ${j === 0 ? 'font-bold' : ''}`}>{formatCell(v, table.columns[j].type)}</td>)}
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100 dark:divide-white/5">
-                  {filtered.invs.slice(0, 40).map((inv) => (
-                    <tr key={inv.id}>
-                      <td className="py-2 font-bold">{inv.invoiceNo} <span className="font-normal text-stone-400">• {inv.date}</span></td>
-                      <td className="py-2">{state.shops.find((s) => s.id === inv.shopId)?.name}</td>
-                      <td className="py-2 text-right">{formatLKR(inv.grossTotal)}</td>
-                      <td className="py-2 text-right text-[#16845B]">-{formatLKR(inv.totalDiscount)}</td>
-                      <td className="py-2 text-right text-[#C83C3C]">-{formatLKR(inv.returnDeduction)}</td>
-                      <td className="py-2 text-right font-extrabold">{formatLKR(inv.netPayable)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                ))}
+              </tbody>
+              {table.total && (
+                <tfoot>
+                  <tr className="border-t-2 border-[#4A2C20]/30 font-extrabold dark:border-white/20">
+                    {table.total.map((v, j) => <td key={j} className={`py-2.5 pr-3 ${table.columns[j].type ? 'whitespace-nowrap text-right tabular-nums' : ''}`}>{formatCell(v, table.columns[j].type)}</td>)}
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+        ))}
       </div>
     </div>
   );

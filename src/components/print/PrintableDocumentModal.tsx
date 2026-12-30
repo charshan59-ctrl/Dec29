@@ -1,14 +1,35 @@
 import { ResponsiveDialog } from '../ui/ResponsiveDialog';
-import React, { useState } from 'react';
-import { Printer, X, FileText } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Bluetooth, Printer, X, FileText } from 'lucide-react';
 import { useERP } from '../../context/ERPContext';
 import type { PrinterFormat } from '../../types/erp';
 import { formatLKR } from '../../utils/accounting';
+import { receiptRows, receiptToPng } from '../../utils/receiptImage';
 
 export const PrintableDocumentModal: React.FC = () => {
-  const { printDoc, closePrint, state } = useERP();
+  const { printDoc, closePrint, state, notify } = useERP();
+  const si = state.settings.language === 'si';
+  const [receipt, setReceipt] = useState<File | null>(null);
   const [includeProductionCost, setIncludeProductionCost] = useState(true);
   const [format, setFormat] = useState<PrinterFormat>(state.settings.defaultPrinterFormat);
+
+  // Drawn as soon as the preview opens: iPhone only allows sharing straight from the tap.
+  useEffect(() => {
+    setReceipt(null);
+    if (!printDoc) return;
+    let current = true;
+    const ref =
+      printDoc.type === 'invoice' ? printDoc.data.invoiceNo
+      : printDoc.type === 'return' ? printDoc.data.returnNo
+      : printDoc.type === 'receipt' ? printDoc.data.receiptNo
+      : printDoc.type === 'loading' ? printDoc.data.noteNo
+      : printDoc.type === 'settlement' ? printDoc.data.settlementNo
+      : 'report';
+    receiptToPng(receiptRows(printDoc, state, includeProductionCost), format === '58mm' ? 384 : 576)
+      .then((blob) => { if (current) setReceipt(new File([blob], `${ref}.png`, { type: 'image/png' })); })
+      .catch(() => { if (current) notify('Could not prepare the receipt image.', 'error'); });
+    return () => { current = false; };
+  }, [printDoc, state, includeProductionCost, format, notify]);
 
   if (!printDoc) return null;
 
@@ -26,6 +47,25 @@ export const PrintableDocumentModal: React.FC = () => {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleBluetooth = async () => {
+    if (!receipt) return;
+    if (navigator.canShare?.({ files: [receipt] })) {
+      try {
+        await navigator.share({ files: [receipt] });
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') notify('Could not open the share menu. Try again.', 'error');
+      }
+      return;
+    }
+    const url = URL.createObjectURL(receipt);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = receipt.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify('Receipt image downloaded. Open it in your printer app.', 'info');
   };
 
   return (
@@ -52,11 +92,19 @@ export const PrintableDocumentModal: React.FC = () => {
               </button>
             ))}
             <button
+              onClick={handleBluetooth}
+              disabled={!receipt}
+              className="flex items-center gap-1.5 rounded-lg bg-[#C89545] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#B28135] disabled:opacity-50"
+            >
+              <Bluetooth className="h-4 w-4" />
+              Bluetooth
+            </button>
+            <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 rounded-lg bg-[#C89545] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#B28135]"
+              className="flex items-center gap-1.5 rounded-lg border border-[#4A2C20]/30 px-3 py-1.5 text-xs font-bold text-[#4A2C20] dark:border-white/25 dark:text-white"
             >
               <Printer className="h-4 w-4" />
-              Print / Save PDF
+              PDF / AirPrint
             </button>
             <button
               aria-label="Close print preview"
@@ -67,6 +115,22 @@ export const PrintableDocumentModal: React.FC = () => {
             </button>
           </div>
         </div>
+
+        <details className="no-print border-b border-[#4A2C20]/10 bg-white px-4 py-2 text-xs dark:bg-[#2A221E]">
+          <summary className="cursor-pointer py-1 font-semibold text-[#8C621F] dark:text-[#DFB66E]">
+            {si ? 'iPhone එකෙන් Bluetooth printer එකට print කරන විදිහ' : 'Printing to a Bluetooth printer from iPhone'}
+          </summary>
+          <ol className="list-decimal space-y-1 py-2 pl-5 leading-relaxed text-stone-600 dark:text-stone-300">
+            <li>
+              {si ? 'App Store එකෙන් මේ app එකක් දාගන්න: ' : 'Install one of these printer apps: '}
+              <a className="font-bold underline" href="https://apps.apple.com/app/id6751583298" target="_blank" rel="noreferrer">BR RawPrinter</a>
+              {si ? ' හෝ ' : ' or '}
+              <a className="font-bold underline" href="https://apps.apple.com/app/id1599863946" target="_blank" rel="noreferrer">Thermer</a>
+            </li>
+            <li>{si ? 'Printer එක on කරලා, ඒ app එක ඇතුළෙන් printer එක connect කරන්න.' : 'Turn the printer on and connect it inside that app.'}</li>
+            <li>{si ? 'මෙතන Bluetooth ඔබලා, share list එකෙන් ඒ app එක තෝරලා print කරන්න.' : 'Tap Bluetooth here, pick that app in the share list, then print.'}</li>
+          </ol>
+        </details>
 
         {printDoc.type === 'return' && <label className="no-print flex items-center gap-2 px-4 py-3 text-xs font-semibold">
           <input type="checkbox" checked={includeProductionCost} onChange={e => setIncludeProductionCost(e.target.checked)} />

@@ -43,17 +43,19 @@
 
 /* Print Styles supporting A4, 80mm, and 58mm thermal */
 @media print {
-  body * {
-    visibility: hidden;
+  @page { margin: 0; }
+  html, body, #root, .erp-shell {
+    background: #ffffff !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
   }
-  #printable-document,
-  #printable-document * {
-    visibility: visible;
-  }
+  /* Only the open document takes up paper; the app behind it is removed, not just hidden. */
+  .erp-shell:has(> .print-dialog) { display: block !important; }
+  .erp-shell:has(> .print-dialog) > :not(.print-dialog) { display: none !important; }
+  .print-dialog, .print-panel, .paper-scroll { background: #ffffff !important; box-shadow: none !important; }
   #printable-document {
-    position: absolute;
-    left: 0;
-    top: 0;
+    min-width: 0 !important;
     background: #ffffff !important;
     color: #111111 !important;
     box-shadow: none !important;

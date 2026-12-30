@@ -40,10 +40,18 @@ export const SettlementPage: React.FC = () => {
   }, [state, distributorId, date]);
 
   const [actualCash, setActualCash] = useState<string>('');
-  const [returnedToBakery, setReturnedToBakery] = useState<string>('');
+  const [backQty, setBackQty] = useState<Record<string, string>>({});
 
   const parsedActual = actualCash === '' ? live.expectedCash : Number(actualCash);
-  const parsedReturned = returnedToBakery === '' ? live.vanStockQty : Number(returnedToBakery);
+  const vanItems = Object.entries(state.inventoryBuckets.distributorStock[distributorId] || {})
+    .filter(([, qty]) => qty > 0)
+    .map(([productId, qty]) => ({
+      productId,
+      qty,
+      name: state.products.find((p) => p.id === productId)?.name || productId,
+      back: backQty[productId] === undefined || backQty[productId] === '' ? qty : Math.max(0, Math.floor(Number(backQty[productId]) || 0)),
+    }));
+  const si = state.settings.language === 'si';
   const cashDiff = roundCurrency(parsedActual - live.expectedCash);
 
   const handleSettle = () => {
@@ -51,7 +59,7 @@ export const SettlementPage: React.FC = () => {
       distributorId,
       date,
       actualCash: parsedActual,
-      stockReturnedToBakeryQty: parsedReturned,
+      returnedItems: vanItems.map((v) => ({ productId: v.productId, quantity: v.back })),
       notes,
     });
     if (!res.ok) {
@@ -59,6 +67,7 @@ export const SettlementPage: React.FC = () => {
       return;
     }
     setActualCash('');
+    setBackQty({});
     setNotes('');
     if (res.settlement) openPrint({ type: 'settlement', data: res.settlement });
   };
@@ -73,7 +82,7 @@ export const SettlementPage: React.FC = () => {
               <h3 className="text-base font-extrabold">Daily Distributor Settlement</h3>
             </div>
             <div className="flex gap-2">
-              <select value={distributorId} onChange={(e) => { setDistributorId(e.target.value); setActualCash(''); }} className="rounded-xl border px-3 py-1.5 text-xs font-bold dark:bg-[#2E2521] dark:border-white/10">
+              <select value={distributorId} onChange={(e) => { setDistributorId(e.target.value); setActualCash(''); setBackQty({}); }} className="rounded-xl border px-3 py-1.5 text-xs font-bold dark:bg-[#2E2521] dark:border-white/10">
                 {state.distributors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl border px-3 py-1.5 text-xs dark:bg-white/5 dark:border-white/10" />
@@ -118,16 +127,28 @@ export const SettlementPage: React.FC = () => {
                   className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm font-extrabold dark:bg-white/5 dark:border-white/15"
                 />
               </label>
-              <label className="block">
-                <span className="font-semibold text-stone-500">Stock Returned to Bakery (Qty)</span>
-                <input
-                  type="number"
-                  value={returnedToBakery}
-                  placeholder={String(live.vanStockQty)}
-                  onChange={(e) => setReturnedToBakery(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm font-extrabold dark:bg-white/5 dark:border-white/15"
-                />
-              </label>
+              {vanItems.length > 0 && (
+                <fieldset className="rounded-xl border border-stone-200 p-3 dark:border-white/10 sm:col-span-2">
+                  <legend className="px-1 font-semibold text-stone-500">{si ? 'වාහනයේ ඉතිරි බඩු, බේකරියට ආපසු' : 'Left on van, returned to bakery'}</legend>
+                  {vanItems.map((v) => (
+                    <label key={v.productId} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                      <span className="min-w-0 font-semibold">{v.name} <span className="font-normal text-stone-500">({v.qty})</span></span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={v.qty}
+                        aria-label={`Return ${v.name} to bakery`}
+                        value={backQty[v.productId] ?? ''}
+                        placeholder={String(v.qty)}
+                        onChange={(e) => setBackQty({ ...backQty, [v.productId]: e.target.value })}
+                        className="ml-auto w-24 shrink-0 rounded-xl border border-stone-300 px-3 py-2 text-right font-extrabold dark:border-white/15 dark:bg-white/5"
+                      />
+                    </label>
+                  ))}
+                  <p className="pt-1 text-stone-500">{si ? 'හිස්ව තැබුවොත් සියල්ල බේකරි තොගයට එකතු වේ.' : 'Leave blank to return everything to bakery stock.'}</p>
+                </fieldset>
+              )}
               <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Settlement notes..." className="sm:col-span-2 rounded-xl border border-stone-300 px-3 py-2 dark:bg-white/5 dark:border-white/15" />
               <div className="sm:col-span-2 flex items-center justify-between rounded-xl bg-[#F8F4ED] p-3 font-bold dark:bg-white/5">
                 <span className="flex items-center gap-1.5">
